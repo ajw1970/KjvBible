@@ -9,7 +9,7 @@
     var next = Plans.PreviewNext(plan, 1).SingleOrDefault();
     <PageTitle>@reading.ReferenceTitle · Bible bookmarks</PageTitle>
     <article class="today-card">
-        <p class="eyebrow">Today · Bookmark @(Plans.CurrentIndex(plan) + 1) of @plan.Bookmarks.Count</p>
+        <p class="eyebrow">Current Reading@(plan.Bookmarks.Count > 1 ? $" · Bookmark {Plans.CurrentIndex(plan) + 1} of {plan.Bookmarks.Count}" : "")</p>
         <h1 @ref="_heading" tabindex="-1">@reading.ReferenceTitle</h1>
         <p class="verses">@reading.VerseLabel</p>
         <p class="mark-name">@reading.Name</p>
@@ -17,20 +17,20 @@
         {
             <p class="meta">@reading.RangeLabel</p>
         }
-        <p class="meta">Finishes this chapter and brings up the next bookmark.</p>
+        <p class="meta">Marks this chapter finished and opens the next reading.</p>
         @if (_error is not null)
         {
             <p class="banner" role="alert">@_error</p>
         }
         <div class="actions">
-            <button type="button" class="primary" @onclick="Next" disabled="@_busy">Next bookmark</button>
+            <button type="button" class="primary" @onclick="Next" disabled="@_busy">Next Reading</button>
             <a class="button secondary" href="@reading.BibleGatewayUrl" target="_blank" rel="noopener noreferrer">Read KJV on BibleGateway</a>
         </div>
     </article>
     @if (next is not null)
     {
         <aside class="next-up">
-            <h2>Next up</h2>
+            <h2>Next Reading</h2>
             <p class="mark-name">@next.Name</p>
             <p class="passage-line">@next.Passage</p>
         </aside>
@@ -38,7 +38,7 @@
 }
 else
 {
-    <PageTitle>Today · Bible bookmarks</PageTitle>
+    <PageTitle>Current Reading · Bible bookmarks</PageTitle>
     <h1>No reading yet</h1>
     <p>Add a bookmark and the rotation starts at its first chapter.</p>
     <a class="button primary" href="bookmarks">Manage bookmarks</a>

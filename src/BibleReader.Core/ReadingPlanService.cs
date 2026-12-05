@@ -2,6 +2,13 @@ namespace BibleReader.Core;
 
 public sealed class ReadingPlanService
 {
+    public const string DefaultBookmarkName = "Full Bible";
+
+    /// <summary>
+    /// The name the first version of the site assigned to a new visitor's only bookmark.
+    /// </summary>
+    public const string PreviousDefaultBookmarkName = "Genesis–Revelation";
+
     private readonly BookCatalog _catalog;
     private readonly Func<string> _newId;
 
@@ -18,7 +25,7 @@ public sealed class ReadingPlanService
     {
         return Add(
             new ReadingPlan { CurrentBookmarkId = "", Bookmarks = Array.Empty<Bookmark>() },
-            "Genesis–Revelation",
+            DefaultBookmarkName,
             "Genesis",
             "Revelation");
     }
@@ -37,7 +44,7 @@ public sealed class ReadingPlanService
             }
         }
 
-        throw new ReadingPlanException("Today's bookmark is not in the list.");
+        throw new ReadingPlanException("The current reading is not in the list.");
     }
 
     public string BibleGatewayUrl(string passage)
@@ -238,6 +245,36 @@ public sealed class ReadingPlanService
         return plan with { CurrentBookmarkId = id };
     }
 
+    /// <summary>
+    /// Renames a bookmark that still has the original generated full-Bible name.
+    /// A name someone typed, or the same words on a shorter range, is left alone.
+    /// Returns the same instance when nothing changes.
+    /// </summary>
+    public ReadingPlan RenameUntouchedDefaults(ReadingPlan plan)
+    {
+        var changed = false;
+        var bookmarks = new List<Bookmark>(plan.Bookmarks.Count);
+        foreach (var bookmark in plan.Bookmarks)
+        {
+            if (IsUntouchedDefaultName(bookmark))
+            {
+                bookmarks.Add(bookmark with { Name = DefaultBookmarkName });
+                changed = true;
+            }
+            else
+            {
+                bookmarks.Add(bookmark);
+            }
+        }
+
+        return changed ? plan with { Bookmarks = bookmarks } : plan;
+    }
+
+    public static bool IsUntouchedDefaultName(Bookmark bookmark) =>
+        bookmark.Name == PreviousDefaultBookmarkName
+        && bookmark.StartBook == "Genesis"
+        && bookmark.EndBook == "Revelation";
+
     public string Export(ReadingPlan plan) => ReadingPlanJson.Export(plan);
 
     public ReadingPlan Import(string json) => Accept(ReadingPlanJson.Parse(json, _newId));
@@ -283,7 +320,7 @@ public sealed class ReadingPlanService
 
         if (bookmarks.All(bookmark => bookmark.Id != plan.CurrentBookmarkId))
         {
-            throw new ReadingPlanException("The file does not say which bookmark is today's reading.");
+            throw new ReadingPlanException("The file does not say which bookmark is the current reading.");
         }
 
         return new ReadingPlan
