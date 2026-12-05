@@ -1,0 +1,101 @@
+@page "/"
+@inject ReadingSession Session
+@inject ReadingPlanService Plans
+@implements IDisposable
+
+@if (Session.Plan is { Bookmarks.Count: > 0 } plan)
+{
+    var reading = Plans.DescribeCurrent(plan);
+    var next = Plans.PreviewNext(plan, 1).SingleOrDefault();
+    <PageTitle>@reading.ReferenceTitle · Bible bookmarks</PageTitle>
+    <article class="today-card">
+        <p class="eyebrow">Today · Bookmark @(Plans.CurrentIndex(plan) + 1) of @plan.Bookmarks.Count</p>
+        <h1 @ref="_heading" tabindex="-1">@reading.ReferenceTitle</h1>
+        <p class="verses">@reading.VerseLabel</p>
+        <p class="mark-name">@reading.Name</p>
+        @if (ShowRange(reading.Name, reading.RangeLabel))
+        {
+            <p class="meta">@reading.RangeLabel</p>
+        }
+        <p class="meta">Finishes this chapter and brings up the next bookmark.</p>
+        @if (_error is not null)
+        {
+            <p class="banner" role="alert">@_error</p>
+        }
+        <div class="actions">
+            <button type="button" class="primary" @onclick="Next" disabled="@_busy">Next bookmark</button>
+            <a class="button secondary" href="@reading.BibleGatewayUrl" target="_blank" rel="noopener noreferrer">Read KJV on BibleGateway</a>
+        </div>
+    </article>
+    @if (next is not null)
+    {
+        <aside class="next-up">
+            <h2>Next up</h2>
+            <p class="mark-name">@next.Name</p>
+            <p class="passage-line">@next.Passage</p>
+        </aside>
+    }
+}
+else
+{
+    <PageTitle>Today · Bible bookmarks</PageTitle>
+    <h1>No reading yet</h1>
+    <p>Add a bookmark and the rotation starts at its first chapter.</p>
+    <a class="button primary" href="bookmarks">Manage bookmarks</a>
+}
+
+@code {
+    private ElementReference _heading;
+    private bool _focusHeading;
+    private bool _busy;
+    private string? _error;
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusHeading)
+        {
+            _focusHeading = false;
+            await _heading.FocusAsync();
+        }
+    }
+
+    private async Task Next()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Session.MutateAsync(Plans.Advance);
+            _focusHeading = true;
+        }
+        catch (ReadingPlanException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private static bool ShowRange(string name, string range)
+    {
+        static string Compact(string value) =>
+            value.Replace("–", "-", StringComparison.Ordinal)
+                .Replace("—", "-", StringComparison.Ordinal)
+                .Replace(" ", "", StringComparison.Ordinal);
+
+        return !string.Equals(Compact(name), Compact(range), StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void Dispose() => Session.Changed -= OnChanged;
+}

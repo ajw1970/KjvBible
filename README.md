@@ -1,0 +1,92 @@
+# Bible bookmarks
+
+A static website for the reading rotation in `BibleReaderApp`. Each visitor keeps their own bookmarks in the browser. There are no accounts and no server.
+
+You read one chapter at a time. **Next bookmark** marks that chapter finished and moves to the next bookmark, which is still on the chapter where you left it. At the end of a bookmark's books, the next chapter wraps to the first book in its range.
+
+## Run it
+
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then from this folder:
+
+```bash
+dotnet test BibleReader.Web.sln
+dotnet run --project src/BibleReader.Web --launch-profile http
+```
+
+Open `http://localhost:5269`.
+
+A new browser starts with one bookmark, Genesis through Revelation, at Genesis 1. The plan is stored in `localStorage` under `bible-reader.plan.v2`. Download a copy from **Bookmarks** if you want a backup. Nothing is sent to a server. The BibleGateway link only opens when you choose it.
+
+## What you can do
+
+- **Today** shows the current chapter, opens it on BibleGateway in the KJV, and moves to the next bookmark.
+- **Upcoming** lists the next readings without saving that move. The console app's numeric argument did save.
+- **Bookmarks** adds, renames, reorders, and deletes bookmarks, and sets the book range and the current chapter. Names are labels. A name can be "Morning psalms" or "Genesis-Leviticus"; the range is chosen separately.
+- **Download a copy** writes the version 2 JSON file. **Import a JSON file** reads that file, or the original console file, back into this browser.
+
+The original file looks like this (`samples/legacy-bookmarks.sample.json` is the excerpt used by the tests and by **Load the sample file**):
+
+```json
+{
+  "CurrentName": "Revelation",
+  "BookMarks": [
+    { "Name": "Genesis-Leviticus", "Position": "Leviticus 15:1-33" },
+    { "Name": "Psalm", "Position": "Psalms 22:1-31" }
+  ]
+}
+```
+
+On import, `Genesis-Leviticus` becomes a range from Genesis to Leviticus, and the position becomes the current book and chapter. `Psalm` is matched to Psalms. The label stays `Psalm`. Verse ranges in the old position are checked against the chapter list and then stored as a chapter, because every reading is one whole chapter.
+
+The saved file stores the range and the chapter explicitly:
+
+```json
+{
+  "version": 2,
+  "currentBookmarkId": "…",
+  "bookmarks": [
+    {
+      "id": "…",
+      "name": "Psalm",
+      "startBook": "Psalms",
+      "endBook": "Psalms",
+      "currentBook": "Psalms",
+      "currentChapter": 22
+    }
+  ]
+}
+```
+
+## Deploy to Azure Static Web Apps
+
+Do not turn on authentication. This app has no API and no accounts.
+
+```bash
+dotnet publish src/BibleReader.Web/BibleReader.Web.csproj -c Release
+```
+
+Deploy the folder `src/BibleReader.Web/bin/Release/net8.0/publish/wwwroot`. It already contains `staticwebapp.config.json`, which sends unknown paths such as `/upcoming` to `index.html` and sets the file types Blazor WebAssembly needs.
+
+A GitHub Action can publish first and then deploy that folder:
+
+```yaml
+- run: dotnet publish src/BibleReader.Web/BibleReader.Web.csproj -c Release -o published
+- uses: Azure/static-web-apps-deploy@v1
+  with:
+    azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+    action: upload
+    app_location: published/wwwroot
+    api_location: ""
+    output_location: ""
+    skip_app_build: true
+```
+
+Hosting is not set up in this repo.
+
+## Where the old code stands
+
+`BibleReaderApp` is the .NET Framework 4.8 console app. It is unchanged, apart from a comment pointing here, and still reads a bookmarks file from a path on the owner's machine. Build it on Windows with Visual Studio, as before. It is not what other people run.
+
+The reading rules now live in `src/BibleReader.Core` (net8.0), with tests in `tests/BibleReader.Core.Tests`. The console app was not retargeted onto that library: it still compiles against the .NET Framework projects `BibleStudy`, `BibleModel`, and `ScriptureReferenceParser`. Those projects are the source the new library was ported from. The advance rule is the same one the console uses now: finish the current chapter (including its verse range, such as `Revelation 4:1-11`), then show the next bookmark.
+
+`BibleStudy.Web` is an older ASP.NET MVC site with user accounts. It is not used by this site.

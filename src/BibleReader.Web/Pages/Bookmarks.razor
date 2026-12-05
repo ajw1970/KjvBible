@@ -1,0 +1,374 @@
+@page "/bookmarks"
+@inject ReadingSession Session
+@inject ReadingPlanService Plans
+@inject BookCatalog Catalog
+@inject NavigationManager Navigation
+@inject LocalReadingPlanStore Store
+@inject IJSRuntime Js
+@implements IDisposable
+
+<PageTitle>Bookmarks · Bible bookmarks</PageTitle>
+<h1>Bookmarks</h1>
+<p class="lede">The name is a label. The range and the chapter are stored separately, so the name does not have to be a book.</p>
+
+@if (_message is not null)
+{
+    <p class="banner" role="alert">@_message</p>
+}
+
+@if (Session.Plan is { } plan)
+{
+    @if (plan.Bookmarks.Count == 0)
+    {
+        <p>No bookmarks yet. Add one to start the rotation.</p>
+    }
+    else
+    {
+        <p class="meta">Order is the rotation. One chapter from each bookmark, then back to the first.</p>
+        <div class="stack">
+            @for (var index = 0; index < plan.Bookmarks.Count; index++)
+            {
+                var bookmark = plan.Bookmarks[index];
+                var bookmarkId = bookmark.Id;
+                var at = index;
+                <BookmarkCard @key="bookmark.Id"
+                              Bookmark="bookmark"
+                              Index="at"
+                              IsCurrent="bookmark.Id == plan.CurrentBookmarkId"
+                              IsOnly="plan.Bookmarks.Count == 1"
+                              CanMoveUp="at > 0"
+                              CanMoveDown="at < plan.Bookmarks.Count - 1"
+                              SaveBookmark="Save"
+                              MoveUpBookmark="() => Move(bookmarkId, -1)"
+                              MoveDownBookmark="() => Move(bookmarkId, 1)"
+                              DeleteBookmark="() => Delete(bookmarkId)"
+                              MakeCurrentBookmark="() => MakeCurrent(bookmarkId)" />
+            }
+        </div>
+    }
+
+    <section class="panel">
+        <h2>Add a bookmark</h2>
+        <form @onsubmit="AddBookmark" @onsubmit:preventDefault>
+            <div class="field">
+                <label for="add-name">Name</label>
+                <input id="add-name" @bind="_name" @bind:event="oninput" autocomplete="off" maxlength="80" placeholder="Leave blank to use the book range" />
+            </div>
+            <div class="pair">
+                <div class="field">
+                    <label for="add-start">Start book</label>
+                    <select id="add-start" @bind="_startBook" @bind:after="OnRangeChanged">
+                        @foreach (var book in Catalog.Books)
+                        {
+                            <option value="@book.Name">@book.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="add-end">End book</label>
+                    <select id="add-end" @bind="_endBook" @bind:after="OnRangeChanged">
+                        @foreach (var book in Catalog.Books)
+                        {
+                            <option value="@book.Name">@book.Name</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="pair">
+                <div class="field">
+                    <label for="add-current">Current book</label>
+                    <select id="add-current" @bind="_currentBook" @bind:after="ClampChapter">
+                        @foreach (var book in Choices())
+                        {
+                            <option value="@book.Name">@book.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="add-chapter">Chapter</label>
+                    <input id="add-chapter" type="number" inputmode="numeric" min="1" max="@MaxChapter" @bind="_chapterText" />
+                </div>
+            </div>
+            @if (TryPreview(out var passage, out var error))
+            {
+                <p class="preview-line">Starts at @passage</p>
+            }
+            else if (error is not null)
+            {
+                <p class="banner" role="alert">@error</p>
+            }
+            <button type="submit" class="primary" disabled="@(!TryPreview(out _, out _))">Add bookmark</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>File</h2>
+        <p class="lede">The plan in this browser can be saved as JSON and opened again later, including the original console-app file. A name such as Genesis-Leviticus becomes a start book and an end book. Psalm is read as Psalms.</p>
+        <div class="toolbar">
+            <button type="button" class="secondary" @onclick="Export">Download a copy</button>
+            <button type="button" class="quiet" @onclick="LoadSample">Load the sample file</button>
+            <button type="button" class="quiet" @onclick="ArmReset">Start over</button>
+        </div>
+        @if (_pending is not null)
+        {
+            <div class="notice" @ref="_notice" role="status">
+                <p>@_pendingSummary</p>
+                <div class="toolbar">
+                    <button type="button" class="primary" @onclick="ConfirmImport">Replace the plan in this browser</button>
+                    <button type="button" class="quiet" @onclick="CancelImport">Cancel</button>
+                </div>
+            </div>
+        }
+        @if (_resetArmed)
+        {
+            <div class="notice" @ref="_notice" role="status">
+                <p>Replace this plan with one bookmark, Genesis through Revelation, at Genesis 1?</p>
+                <div class="toolbar">
+                    <button type="button" class="primary" @onclick="ConfirmReset">Start over from Genesis 1</button>
+                    <button type="button" class="quiet" @onclick="() => _resetArmed = false">Keep my plan</button>
+                </div>
+            </div>
+        }
+        <div class="field">
+            <label for="import-file">Import a JSON file</label>
+            <InputFile id="import-file" @key="_fileKey" OnChange="OnFile" accept=".json,application/json" />
+        </div>
+    </section>
+}
+
+@code {
+    private string _name = "";
+    private string _startBook = "Genesis";
+    private string _endBook = "Revelation";
+    private string _currentBook = "Genesis";
+    private string _chapterText = "1";
+    private string? _message;
+    private ReadingPlan? _pending;
+    private string _pendingSummary = "";
+    private bool _resetArmed;
+    private bool _scrollNotice;
+    private int _fileKey;
+    private ElementReference _notice;
+
+    private int MaxChapter => Catalog.Find(_currentBook)?.ChapterCount ?? 1;
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scrollNotice)
+        {
+            return;
+        }
+
+        _scrollNotice = false;
+        try
+        {
+            await Js.InvokeVoidAsync("bibleReaderStorage.show", _notice);
+        }
+        catch (JSException)
+        {
+            // The notice is still in the page if scrolling is unavailable.
+        }
+    }
+
+    private async Task AddBookmark()
+    {
+        if (!int.TryParse(_chapterText, out var chapter))
+        {
+            _message = "Enter a chapter number.";
+            return;
+        }
+
+        try
+        {
+            await Session.MutateAsync(plan => Plans.Add(plan, _name, _startBook, _endBook, _currentBook, chapter));
+            _name = "";
+            _message = null;
+        }
+        catch (ReadingPlanException ex)
+        {
+            _message = ex.Message;
+        }
+    }
+
+    private Task Save(Bookmark bookmark) =>
+        Session.MutateAsync(plan => Plans.Update(plan, bookmark));
+
+    private Task Move(string id, int direction) =>
+        Session.MutateAsync(plan => Plans.Move(plan, id, direction));
+
+    private Task Delete(string id) =>
+        Session.MutateAsync(plan => Plans.Delete(plan, id));
+
+    private Task MakeCurrent(string id) =>
+        Session.MutateAsync(plan => Plans.SetCurrent(plan, id));
+
+    private async Task Export()
+    {
+        if (Session.Plan is null)
+        {
+            return;
+        }
+
+        await Store.DownloadAsync(Session.Plan);
+    }
+
+    private void LoadSample()
+    {
+        try
+        {
+            Stage(Plans.ImportLegacySample(), "the sample file");
+        }
+        catch (ReadingPlanException ex)
+        {
+            _message = ex.Message;
+        }
+    }
+
+    private async Task OnFile(InputFileChangeEventArgs change)
+    {
+        var file = change.File;
+        _message = null;
+        try
+        {
+            await using var stream = file.OpenReadStream(1024 * 1024);
+            using var reader = new StreamReader(stream);
+            var json = await reader.ReadToEndAsync();
+            Stage(Plans.Import(json), file.Name);
+        }
+        catch (Exception ex) when (ex is ReadingPlanException or IOException)
+        {
+            _pending = null;
+            _message = ex.Message;
+        }
+    }
+
+    private void Stage(ReadingPlan plan, string source)
+    {
+        _pending = plan;
+        _resetArmed = false;
+        _scrollNotice = true;
+        _message = null;
+        if (plan.Bookmarks.Count == 0)
+        {
+            _pendingSummary = $"Replace the plan in this browser with an empty plan from {source}?";
+            return;
+        }
+
+        var current = plan.Bookmarks.First(bookmark => bookmark.Id == plan.CurrentBookmarkId);
+        var count = plan.Bookmarks.Count == 1 ? "1 bookmark" : $"{plan.Bookmarks.Count} bookmarks";
+        _pendingSummary = $"Replace the plan in this browser with {count} from {source}? Today would be {current.Name}, {Plans.FormatPassage(current)}.";
+    }
+
+    private async Task ConfirmImport()
+    {
+        if (_pending is null)
+        {
+            return;
+        }
+
+        await Session.ReplaceAsync(_pending);
+        _pending = null;
+        _fileKey++;
+        Navigation.NavigateTo("/");
+    }
+
+    private void CancelImport()
+    {
+        _pending = null;
+        _fileKey++;
+    }
+
+    private void ArmReset()
+    {
+        _resetArmed = true;
+        _pending = null;
+        _scrollNotice = true;
+    }
+
+    private async Task ConfirmReset()
+    {
+        await Session.ReplaceAsync(Plans.CreateDefault());
+        _resetArmed = false;
+        Navigation.NavigateTo("/");
+    }
+
+    private void OnRangeChanged()
+    {
+        var choices = Choices();
+        if (choices.Count == 0)
+        {
+            return;
+        }
+
+        if (choices.All(book => book.Name != _currentBook))
+        {
+            _currentBook = choices[0].Name;
+            _chapterText = "1";
+            return;
+        }
+
+        ClampChapter();
+    }
+
+    private void ClampChapter()
+    {
+        if (!int.TryParse(_chapterText, out var chapter) || chapter < 1)
+        {
+            _chapterText = "1";
+            return;
+        }
+
+        if (chapter > MaxChapter)
+        {
+            _chapterText = MaxChapter.ToString();
+        }
+    }
+
+    private IReadOnlyList<Book> Choices()
+    {
+        try
+        {
+            return Catalog.Range(_startBook, _endBook);
+        }
+        catch (ReadingPlanException)
+        {
+            return Array.Empty<Book>();
+        }
+    }
+
+    private bool TryPreview(out string? passage, out string? error)
+    {
+        passage = null;
+        error = null;
+        try
+        {
+            var range = Catalog.Range(_startBook, _endBook);
+            var book = range.FirstOrDefault(item => item.Name == _currentBook);
+            if (book is null)
+            {
+                error = "Choose a current book inside the range.";
+                return false;
+            }
+
+            if (!int.TryParse(_chapterText, out var chapter) || chapter < 1 || chapter > book.ChapterCount)
+            {
+                error = $"{book.Name} has {book.ChapterCount} chapters.";
+                return false;
+            }
+
+            passage = $"{book.Name} {chapter}:1-{book.ChapterVerseCounts[chapter - 1]}";
+            return true;
+        }
+        catch (ReadingPlanException ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+}
