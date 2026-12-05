@@ -1,0 +1,273 @@
+@inject ReadingPlanService Plans
+@inject BookCatalog Catalog
+
+<article class="card @(IsCurrent ? "is-current" : null)">
+    @if (!_editing)
+    {
+        <div class="card-top">
+            <span class="index">@(Index + 1)</span>
+            <div>
+                <h2>
+                    @Bookmark.Name
+                    @if (IsCurrent)
+                    {
+                        <span class="badge">Today</span>
+                    }
+                </h2>
+                <p class="passage-line">@Plans.FormatPassage(Bookmark)</p>
+                <p class="meta">@Plans.RangeLabel(Bookmark)</p>
+            </div>
+        </div>
+        @if (_confirmDelete)
+        {
+            <p>Delete “@Bookmark.Name”? @(IsOnly ? "This is the only bookmark." : "The other bookmarks stay put.")</p>
+            <div class="toolbar">
+                <button type="button" class="danger" @onclick="ConfirmDelete">Delete</button>
+                <button type="button" class="quiet" @onclick="() => _confirmDelete = false">Keep</button>
+            </div>
+        }
+        else
+        {
+            <div class="toolbar">
+                <button type="button" class="quiet" @onclick="BeginEdit">Edit</button>
+                <button type="button" class="quiet" @onclick="MoveUp" disabled="@(!CanMoveUp)">Up</button>
+                <button type="button" class="quiet" @onclick="MoveDown" disabled="@(!CanMoveDown)">Down</button>
+                @if (!IsCurrent)
+                {
+                    <button type="button" class="quiet" @onclick="MakeCurrent">Set as today</button>
+                }
+                <button type="button" class="danger" @onclick="() => _confirmDelete = true">Delete</button>
+            </div>
+        }
+    }
+    else
+    {
+        <h2>Edit @Bookmark.Name</h2>
+        <div class="field">
+            <label for="@Id("name")">Name</label>
+            <input id="@Id("name")" @bind="_name" autocomplete="off" maxlength="80" />
+        </div>
+        <div class="pair">
+            <div class="field">
+                <label for="@Id("start")">Start book</label>
+                <select id="@Id("start")" @bind="_startBook" @bind:after="OnRangeChanged">
+                    @foreach (var book in Catalog.Books)
+                    {
+                        <option value="@book.Name">@book.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="@Id("end")">End book</label>
+                <select id="@Id("end")" @bind="_endBook" @bind:after="OnRangeChanged">
+                    @foreach (var book in Catalog.Books)
+                    {
+                        <option value="@book.Name">@book.Name</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="pair">
+            <div class="field">
+                <label for="@Id("current")">Current book</label>
+                <select id="@Id("current")" @bind="_currentBook" @bind:after="ClampChapter">
+                    @foreach (var book in Choices())
+                    {
+                        <option value="@book.Name">@book.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="@Id("chapter")">Chapter</label>
+                <input id="@Id("chapter")" type="number" inputmode="numeric" min="1" max="@MaxChapter" @bind="_chapterText" />
+            </div>
+        </div>
+        @if (TryPreview(out var passage, out var error))
+        {
+            <p class="preview-line">@passage</p>
+        }
+        else if (error is not null)
+        {
+            <p class="banner" role="alert">@error</p>
+        }
+        @if (_error is not null)
+        {
+            <p class="banner" role="alert">@_error</p>
+        }
+        <div class="toolbar">
+            <button type="button" class="primary" @onclick="Save" disabled="@(!TryPreview(out _, out _))">Save</button>
+            <button type="button" class="quiet" @onclick="Cancel">Cancel</button>
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Bookmark Bookmark { get; set; } = default!;
+    [Parameter] public int Index { get; set; }
+    [Parameter] public bool IsCurrent { get; set; }
+    [Parameter] public bool IsOnly { get; set; }
+    [Parameter] public bool CanMoveUp { get; set; }
+    [Parameter] public bool CanMoveDown { get; set; }
+    [Parameter] public EventCallback<Bookmark> SaveBookmark { get; set; }
+    [Parameter] public EventCallback MoveUpBookmark { get; set; }
+    [Parameter] public EventCallback MoveDownBookmark { get; set; }
+    [Parameter] public EventCallback DeleteBookmark { get; set; }
+    [Parameter] public EventCallback MakeCurrentBookmark { get; set; }
+
+    private bool _editing;
+    private bool _confirmDelete;
+    private string _name = "";
+    private string _startBook = "Genesis";
+    private string _endBook = "Revelation";
+    private string _currentBook = "Genesis";
+    private string _chapterText = "1";
+    private string? _error;
+
+    private int MaxChapter => Catalog.Find(_currentBook)?.ChapterCount ?? 1;
+
+    protected override void OnParametersSet()
+    {
+        if (!_editing)
+        {
+            CopyFrom(Bookmark);
+        }
+    }
+
+    private void BeginEdit()
+    {
+        CopyFrom(Bookmark);
+        _editing = true;
+        _confirmDelete = false;
+        _error = null;
+    }
+
+    private void Cancel()
+    {
+        _editing = false;
+        _error = null;
+        CopyFrom(Bookmark);
+    }
+
+    private async Task Save()
+    {
+        if (!int.TryParse(_chapterText, out var chapter))
+        {
+            _error = "Enter a chapter number.";
+            return;
+        }
+
+        try
+        {
+            await SaveBookmark.InvokeAsync(Bookmark with
+            {
+                Name = _name,
+                StartBook = _startBook,
+                EndBook = _endBook,
+                CurrentBook = _currentBook,
+                CurrentChapter = chapter
+            });
+            _editing = false;
+            _error = null;
+        }
+        catch (ReadingPlanException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private Task MoveUp() => MoveUpBookmark.InvokeAsync();
+    private Task MoveDown() => MoveDownBookmark.InvokeAsync();
+    private Task MakeCurrent() => MakeCurrentBookmark.InvokeAsync();
+    private Task ConfirmDelete() => DeleteBookmark.InvokeAsync();
+
+    private void CopyFrom(Bookmark bookmark)
+    {
+        _name = bookmark.Name;
+        _startBook = bookmark.StartBook;
+        _endBook = bookmark.EndBook;
+        _currentBook = bookmark.CurrentBook;
+        _chapterText = bookmark.CurrentChapter.ToString();
+    }
+
+    private void OnRangeChanged()
+    {
+        var choices = Choices();
+        if (choices.Count == 0)
+        {
+            return;
+        }
+
+        if (choices.All(book => book.Name != _currentBook))
+        {
+            _currentBook = choices[0].Name;
+            _chapterText = "1";
+            return;
+        }
+
+        ClampChapter();
+    }
+
+    private void ClampChapter()
+    {
+        if (!int.TryParse(_chapterText, out var chapter) || chapter < 1)
+        {
+            _chapterText = "1";
+            return;
+        }
+
+        if (chapter > MaxChapter)
+        {
+            _chapterText = MaxChapter.ToString();
+        }
+    }
+
+    private IReadOnlyList<Book> Choices()
+    {
+        try
+        {
+            return Catalog.Range(_startBook, _endBook);
+        }
+        catch (ReadingPlanException)
+        {
+            return Array.Empty<Book>();
+        }
+    }
+
+    private bool TryPreview(out string? passage, out string? error)
+    {
+        passage = null;
+        error = null;
+        try
+        {
+            var range = Catalog.Range(_startBook, _endBook);
+            var book = range.FirstOrDefault(item => item.Name == _currentBook);
+            if (book is null)
+            {
+                error = "Choose a current book inside the range.";
+                return false;
+            }
+
+            if (!int.TryParse(_chapterText, out var chapter) || chapter < 1 || chapter > book.ChapterCount)
+            {
+                error = $"{book.Name} has {book.ChapterCount} chapters.";
+                return false;
+            }
+
+            passage = $"{book.Name} {chapter}:1-{book.ChapterVerseCounts[chapter - 1]}";
+            if (string.IsNullOrWhiteSpace(_name))
+            {
+                error = "A bookmark needs a name.";
+                return false;
+            }
+
+            return true;
+        }
+        catch (ReadingPlanException ex)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
+    private string Id(string part) => $"{part}-{Bookmark.Id}";
+}

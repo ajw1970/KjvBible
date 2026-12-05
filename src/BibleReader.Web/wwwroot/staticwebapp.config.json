@@ -1,0 +1,21 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [
+      "/_framework/*",
+      "/*.{css,js,json,png,svg,ico,woff,woff2,wasm,dat,blat,pdb,dll,webcil,map}"
+    ]
+  },
+  "mimeTypes": {
+    ".wasm": "application/wasm",
+    ".dat": "application/octet-stream",
+    ".blat": "application/octet-stream",
+    ".dll": "application/octet-stream",
+    ".webcil": "application/octet-stream",
+    ".pdb": "application/octet-stream",
+    ".json": "application/json"
+  },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff"
+  }
+}

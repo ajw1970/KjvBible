@@ -1,0 +1,10 @@
+{
+  "CurrentName": "Revelation",
+  "BookMarks": [
+    { "Name": "Genesis-Leviticus", "Position": "Leviticus 15:1-33" },
+    { "Name": "Numbers-Ruth", "Position": "Deuteronomy 12:1-32" },
+    { "Name": "Psalm", "Position": "Psalms 22:1-31" },
+    { "Name": "Matthew-John", "Position": "John 2:1-25" },
+    { "Name": "Revelation", "Position": "Revelation 4:1-11" }
+  ]
+}

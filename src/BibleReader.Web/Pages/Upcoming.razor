@@ -1,0 +1,64 @@
+@page "/upcoming"
+@inject ReadingSession Session
+@inject ReadingPlanService Plans
+@implements IDisposable
+
+<PageTitle>Upcoming · Bible bookmarks</PageTitle>
+
+@if (Session.Plan is { Bookmarks.Count: > 0 } plan)
+{
+    var readings = Plans.PreviewNext(plan, _count);
+    <h1>Upcoming</h1>
+    <p class="lede">What comes up after you press Next bookmark, one press per row. Looking at this list does not move your place.</p>
+    <div class="field">
+        <label for="ahead">Readings to show</label>
+        <input id="ahead" type="number" inputmode="numeric" min="1" max="100" value="@_count" @onchange="OnCount" />
+    </div>
+    <ol class="readings">
+        @foreach (var reading in readings)
+        {
+            <li>
+                <span class="step">@reading.StepsFromToday</span>
+                <div>
+                    <p class="mark-name">@reading.Name</p>
+                    <a class="passage" href="@reading.BibleGatewayUrl" target="_blank" rel="noopener noreferrer">@reading.Passage</a>
+                    <p class="meta">@reading.RangeLabel</p>
+                </div>
+            </li>
+        }
+    </ol>
+}
+else
+{
+    <h1>Upcoming</h1>
+    <p>Add a bookmark before looking ahead.</p>
+    <a class="button primary" href="bookmarks">Manage bookmarks</a>
+}
+
+@code {
+    private int _count = 1;
+    private bool _countReady;
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+
+    protected override void OnParametersSet()
+    {
+        if (!_countReady && Session.Plan is { Bookmarks.Count: > 0 } plan)
+        {
+            _count = Math.Clamp(Math.Max(plan.Bookmarks.Count, 5), 1, 100);
+            _countReady = true;
+        }
+    }
+
+    private void OnCount(ChangeEventArgs change)
+    {
+        if (int.TryParse(change.Value?.ToString(), out var count))
+        {
+            _count = Math.Clamp(count, 1, 100);
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+}

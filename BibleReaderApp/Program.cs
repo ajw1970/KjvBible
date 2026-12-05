@@ -7,6 +7,8 @@ using BibleStudy;
 using Newtonsoft.Json;
 using ScriptureReferenceParser;
 
+// Superseded for shared use by the Blazor app in src/BibleReader.Web. See README.md.
+// This console app is unchanged and still targets .NET Framework 4.8.
 namespace BibleReaderApp
 {
     class Program
