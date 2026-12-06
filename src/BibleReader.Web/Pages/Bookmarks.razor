@@ -8,8 +8,9 @@
 @implements IDisposable
 
 <PageTitle>Bookmarks · Bible bookmarks</PageTitle>
+<div class="bookmarks-page">
 <h1>Bookmarks</h1>
-<p class="lede">The name is a label. The range and the chapter are stored separately, so the name does not have to be a book.</p>
+<p class="lede">Names are labels. The range and the chapter are stored on their own. Order is the rotation.</p>
 
 @if (_message is not null)
 {
@@ -24,7 +25,6 @@
     }
     else
     {
-        <p class="meta">Order is the rotation. One chapter from each bookmark, then back to the first.</p>
         <div class="stack">
             @for (var index = 0; index < plan.Bookmarks.Count; index++)
             {
@@ -47,8 +47,9 @@
         </div>
     }
 
-    <section class="panel">
-        <h2>Add a bookmark</h2>
+    <details class="panel fold">
+        <summary><Icon Name="add" /> Add a bookmark</summary>
+        <div class="fold-body">
         <form @onsubmit="AddBookmark" @onsubmit:preventDefault>
             <div class="field">
                 <label for="add-name">Name</label>
@@ -99,17 +100,19 @@
             }
             <button type="submit" class="primary" disabled="@(!TryPreview(out _, out _))">Add bookmark</button>
         </form>
-    </section>
-
-    <section class="panel">
-        <h2>File</h2>
-        <p class="lede">The plan in this browser can be saved as JSON and opened again later, including the original console-app file. A name such as Genesis-Leviticus becomes a start book and an end book. Psalm is read as Psalms.</p>
-        <div class="toolbar">
-            <button type="button" class="secondary" @onclick="Export">Download a copy</button>
-            <button type="button" class="quiet" @onclick="LoadSample">Load the sample file</button>
-            <button type="button" class="quiet" @onclick="ArmReset">Start over</button>
         </div>
-        <ShareBookmarks Label="Share" />
+    </details>
+
+    <details class="panel fold">
+        <summary><Icon Name="download" /> File</summary>
+        <div class="fold-body">
+        <p class="meta">Save a JSON copy, open one again, or share names and ranges. A legacy name such as Genesis-Leviticus becomes a start book and an end book. Psalm is read as Psalms.</p>
+        <div class="file-actions">
+            <button type="button" class="chip" title="Download a copy" aria-label="Download a copy" @onclick="Export"><Icon Name="download" /> Download</button>
+            <ShareBookmarks Label="Share" ButtonClass="chip" />
+            <button type="button" class="chip" title="Load the sample file" aria-label="Load the sample file" @onclick="LoadSample"><Icon Name="sample" /> Sample</button>
+            <button type="button" class="chip" title="Start over" aria-label="Start over" @onclick="ArmReset"><Icon Name="reset" /> Start over</button>
+        </div>
         @if (_pending is not null)
         {
             <div class="notice" @ref="_notice" role="status">
@@ -134,8 +137,10 @@
             <label for="import-file">Import a JSON file</label>
             <InputFile id="import-file" @key="_fileKey" OnChange="OnFile" accept=".json,application/json" />
         </div>
-    </section>
+        </div>
+    </details>
 }
+</div>
 
 @code {
     private string _name = "";

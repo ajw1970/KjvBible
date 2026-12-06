@@ -1,0 +1,52 @@
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+@switch (Name)
+{
+    case "edit":
+        <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+        <path d="M13.5 6.5l3 3" />
+        break;
+    case "up":
+        <path d="M6 14l6-6 6 6" />
+        break;
+    case "down":
+        <path d="M6 10l6 6 6-6" />
+        break;
+    case "current":
+        <path d="M7 4h10v16l-5-3-5 3V4z" />
+        break;
+    case "delete":
+        <path d="M5 7h14" />
+        <path d="M9 7V5h6v2" />
+        <path d="M8 7l1 13h6l1-13" />
+        break;
+    case "keep":
+        <path d="M7 7l10 10M17 7L7 17" />
+        break;
+    case "download":
+        <path d="M12 4v10" />
+        <path d="M8 10l4 4 4-4" />
+        <path d="M5 19h14" />
+        break;
+    case "share":
+        <circle cx="6" cy="12" r="2" />
+        <circle cx="16" cy="7" r="2" />
+        <circle cx="16" cy="17" r="2" />
+        <path d="M8 11l6-3M8 13l6 3" />
+        break;
+    case "sample":
+        <path d="M6 5h9l3 3v11H6V5z" />
+        <path d="M15 5v3h3M8 12h8M8 16h6" />
+        break;
+    case "reset":
+        <path d="M20 12a8 8 0 1 1-2.2-5.5" />
+        <path d="M20 4v5h-5" />
+        break;
+    case "add":
+        <path d="M12 6v12M6 12h12" />
+        break;
+}
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+}
