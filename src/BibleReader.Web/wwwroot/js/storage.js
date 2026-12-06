@@ -50,6 +50,23 @@ window.bibleReaderStorage = {
       helper.invokeMethodAsync("OnHashChanged", window.location.hash || "");
     });
   },
+  handoffPeek: function () {
+    try {
+      return window.sessionStorage.getItem("bible-reader.handoff.v1") || "";
+    } catch (error) {
+      return "";
+    }
+  },
+  handoffClear: function () {
+    try {
+      window.sessionStorage.removeItem("bible-reader.handoff.v1");
+    } catch (error) {
+      // The prompt can still be dismissed for this visit.
+    }
+  },
+  replace: function (url) {
+    window.location.replace(url);
+  },
   pageUrl: function () {
     return window.location.origin + window.location.pathname + window.location.search;
   },

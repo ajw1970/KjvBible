@@ -1,0 +1,165 @@
+@page "/migrate"
+@inject IJSRuntime Js
+@inject ReadingPlanService Plans
+
+<PageTitle>Move bookmarks · Bible bookmarks</PageTitle>
+
+@if (_ready && _bundle is null)
+{
+    <h1>Nothing to move</h1>
+    <p>@_message</p>
+    <a class="button primary" href="/">Go to the current reading</a>
+}
+else if (_ready && _bundle is not null)
+{
+    <h1>Bookmarks from the previous address</h1>
+    <p class="lede">These were saved in this browser on the old address. They can replace what is already here.</p>
+    @if (_names.Count > 0)
+    {
+        <ul>
+            @foreach (var name in _names)
+            {
+                <li>@name</li>
+            }
+        </ul>
+    }
+    @if (_broughtSync)
+    {
+        <p>A sync code comes with them, so this device would stay on that shared set.</p>
+    }
+    <p>This browser already has its own bookmarks. Use the ones you brought, or keep what is already here?</p>
+    <div class="toolbar">
+        <button type="button" class="primary" @onclick="Accept" disabled="@_busy">Use the bookmarks I brought</button>
+        <button type="button" class="quiet" @onclick="Decline" disabled="@_busy">Keep the bookmarks already here</button>
+    </div>
+}
+
+@code {
+    private bool _ready;
+    private bool _busy;
+    private bool _broughtSync;
+    private string _message = "There is nothing waiting to move onto this address.";
+    private HandoffBundle? _bundle;
+    private List<string> _names = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var encoded = "";
+        try
+        {
+            encoded = await Js.InvokeAsync<string>("bibleReaderStorage.handoffPeek");
+            if (string.IsNullOrWhiteSpace(encoded))
+            {
+                var hash = await Js.InvokeAsync<string>("bibleReaderStorage.fragment");
+                encoded = hash.Trim().TrimStart('#');
+            }
+        }
+        catch (JSException)
+        {
+            _message = "This browser could not open the saved bookmarks.";
+            _ready = true;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(encoded))
+        {
+            _ready = true;
+            return;
+        }
+
+        try
+        {
+            _bundle = OriginHandoff.Decode(encoded);
+        }
+        catch (ReadingPlanException ex)
+        {
+            _message = ex.Message;
+            _bundle = null;
+            _ready = true;
+            return;
+        }
+
+        var existingPlan = await ReadKey(OriginHandoff.PlanKey);
+        var existingSync = await ReadKey(OriginHandoff.SyncKey);
+        if (OriginHandoff.Decide(existingPlan, existingSync, Plans) == HandoffChoice.ImportSilently)
+        {
+            await ApplyAndLeave();
+            return;
+        }
+
+        var incomingPlan = _bundle.Items.FirstOrDefault(item => item.Key == OriginHandoff.PlanKey)?.Value;
+        if (!string.IsNullOrWhiteSpace(incomingPlan))
+        {
+            try
+            {
+                _names = Plans.Import(incomingPlan).Bookmarks.Select(bookmark => bookmark.Name).ToList();
+            }
+            catch (ReadingPlanException)
+            {
+                _names = new List<string>();
+            }
+        }
+
+        _broughtSync = OriginHandoff.HasSyncCode(_bundle.Items.FirstOrDefault(item => item.Key == OriginHandoff.SyncKey)?.Value);
+        _ready = true;
+    }
+
+    private async Task Accept() => await ApplyAndLeave();
+
+    private async Task Decline()
+    {
+        if (_bundle is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await Js.InvokeVoidAsync("bibleReaderStorage.handoffClear");
+        }
+        catch (JSException)
+        {
+            // Leaving still drops the move prompt.
+        }
+
+        await Js.InvokeVoidAsync("bibleReaderStorage.replace", _bundle.ContinueUrl);
+    }
+
+    private async Task ApplyAndLeave()
+    {
+        if (_bundle is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        foreach (var item in _bundle.Items)
+        {
+            await Js.InvokeVoidAsync("bibleReaderStorage.set", item.Key, item.Value);
+        }
+
+        try
+        {
+            await Js.InvokeVoidAsync("bibleReaderStorage.handoffClear");
+        }
+        catch (JSException)
+        {
+            // The values are already saved.
+        }
+
+        await Js.InvokeVoidAsync("bibleReaderStorage.replace", _bundle.ContinueUrl);
+    }
+
+    private async Task<string> ReadKey(string key)
+    {
+        try
+        {
+            return await Js.InvokeAsync<string>("bibleReaderStorage.get", key);
+        }
+        catch (JSException)
+        {
+            return "";
+        }
+    }
+}
