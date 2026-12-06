@@ -11,7 +11,7 @@
                     @Bookmark.Name
                     @if (IsCurrent)
                     {
-                        <span class="badge">Today</span>
+                        <span class="badge">Current</span>
                     }
                 </h2>
                 <p class="passage-line">@Plans.FormatPassage(Bookmark)</p>
@@ -34,7 +34,7 @@
                 <button type="button" class="quiet" @onclick="MoveDown" disabled="@(!CanMoveDown)">Down</button>
                 @if (!IsCurrent)
                 {
-                    <button type="button" class="quiet" @onclick="MakeCurrent">Set as today</button>
+                    <button type="button" class="quiet" @onclick="MakeCurrent">Set as current reading</button>
                 }
                 <button type="button" class="danger" @onclick="() => _confirmDelete = true">Delete</button>
             </div>

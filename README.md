@@ -2,7 +2,7 @@
 
 A static website for the reading rotation in `BibleReaderApp`. Each visitor keeps their own bookmarks in the browser. There are no accounts and no server.
 
-You read one chapter at a time. **Next bookmark** marks that chapter finished and moves to the next bookmark, which is still on the chapter where you left it. At the end of a bookmark's books, the next chapter wraps to the first book in its range.
+You read one chapter at a time. The chapter on screen is the current reading. **Next Reading** marks that chapter finished and moves to the next reading: the chapter where you left the next bookmark. With one bookmark, the next reading is the next chapter in that same range. At the end of a bookmark's books, it wraps to the first book in its range.
 
 ## Run it
 
@@ -15,11 +15,11 @@ dotnet run --project src/BibleReader.Web --launch-profile http
 
 Open `http://localhost:5269`.
 
-A new browser starts with one bookmark, Genesis through Revelation, at Genesis 1. The plan is stored in `localStorage` under `bible-reader.plan.v2`. Download a copy from **Bookmarks** if you want a backup. Nothing is sent to a server. The BibleGateway link only opens when you choose it.
+A new browser starts with one bookmark named Full Bible, covering Genesis through Revelation, at Genesis 1. The plan is stored in `localStorage` under `bible-reader.plan.v2`. Download a copy from **Bookmarks** if you want a backup. Nothing is sent to a server. The BibleGateway link only opens when you choose it. A bookmark still named Genesis–Revelation that covers the whole Bible is renamed to Full Bible the next time this browser opens the plan. A name you chose is left as it is.
 
 ## What you can do
 
-- **Today** shows the current chapter, opens it on BibleGateway in the KJV, and moves to the next bookmark.
+- **Today** shows the current reading, opens it with BibleGateway in the KJV, and moves to the next reading.
 - **Upcoming** lists the next readings without saving that move. The console app's numeric argument did save.
 - **Bookmarks** adds, renames, reorders, and deletes bookmarks, and sets the book range and the current chapter. Names are labels. A name can be "Morning psalms" or "Genesis-Leviticus"; the range is chosen separately.
 - **Download a copy** writes the version 2 JSON file. **Import a JSON file** reads that file, or the original console file, back into this browser.
@@ -81,12 +81,12 @@ A GitHub Action can publish first and then deploy that folder:
     skip_app_build: true
 ```
 
-Hosting is not set up in this repo.
+Merging to master deploys the site with the Azure Static Web Apps workflow already in this repo. Leave authentication off.
 
 ## Where the old code stands
 
 `BibleReaderApp` is the .NET Framework 4.8 console app. It is unchanged, apart from a comment pointing here, and still reads a bookmarks file from a path on the owner's machine. Build it on Windows with Visual Studio, as before. It is not what other people run.
 
-The reading rules now live in `src/BibleReader.Core` (net8.0), with tests in `tests/BibleReader.Core.Tests`. The console app was not retargeted onto that library: it still compiles against the .NET Framework projects `BibleStudy`, `BibleModel`, and `ScriptureReferenceParser`. Those projects are the source the new library was ported from. The advance rule is the same one the console uses now: finish the current chapter (including its verse range, such as `Revelation 4:1-11`), then show the next bookmark.
+The reading rules now live in `src/BibleReader.Core` (net8.0), with tests in `tests/BibleReader.Core.Tests`. The console app was not retargeted onto that library: it still compiles against the .NET Framework projects `BibleStudy`, `BibleModel`, and `ScriptureReferenceParser`. Those projects are the source the new library was ported from. The advance rule is the same one the console uses now: finish the current reading (including its verse range, such as `Revelation 4:1-11`), then show the next reading.
 
 `BibleStudy.Web` is an older ASP.NET MVC site with user accounts. It is not used by this site.

@@ -10,7 +10,7 @@ public class ReadingPlanTests
         var plan = _plans.CreateDefault();
         var bookmark = Assert.Single(plan.Bookmarks);
         Assert.Equal(bookmark.Id, plan.CurrentBookmarkId);
-        Assert.Equal("Genesis–Revelation", bookmark.Name);
+        Assert.Equal("Full Bible", bookmark.Name);
         Assert.Equal("Genesis", bookmark.StartBook);
         Assert.Equal("Revelation", bookmark.EndBook);
         Assert.Equal("Genesis", bookmark.CurrentBook);
@@ -263,6 +263,55 @@ public class ReadingPlanTests
         Assert.Empty(empty.Bookmarks);
         Assert.Equal("", empty.CurrentBookmarkId);
         Assert.Empty(_plans.PreviewNext(empty, 3));
+    }
+
+    [Fact]
+    public void UntouchedFullBibleDefaultIsRenamedAndChosenNamesStay()
+    {
+        var oldDefault = new Bookmark
+        {
+            Id = "old",
+            Name = ReadingPlanService.PreviousDefaultBookmarkName,
+            StartBook = "Genesis",
+            EndBook = "Revelation",
+            CurrentBook = "Exodus",
+            CurrentChapter = 12
+        };
+        var chosenFullBible = new Bookmark
+        {
+            Id = "chosen",
+            Name = "Study",
+            StartBook = "Genesis",
+            EndBook = "Revelation",
+            CurrentBook = "Genesis",
+            CurrentChapter = 1
+        };
+        var sameWordsShorterRange = new Bookmark
+        {
+            Id = "short",
+            Name = ReadingPlanService.PreviousDefaultBookmarkName,
+            StartBook = "Genesis",
+            EndBook = "Leviticus",
+            CurrentBook = "Exodus",
+            CurrentChapter = 1
+        };
+        var legacy = _plans.ImportLegacySample().Bookmarks[2];
+        var plan = new ReadingPlan
+        {
+            CurrentBookmarkId = "old",
+            Bookmarks = new[] { oldDefault, chosenFullBible, sameWordsShorterRange, legacy }
+        };
+
+        var renamed = _plans.RenameUntouchedDefaults(plan);
+
+        Assert.Equal("Full Bible", renamed.Bookmarks[0].Name);
+        Assert.Equal("Exodus", renamed.Bookmarks[0].CurrentBook);
+        Assert.Equal(12, renamed.Bookmarks[0].CurrentChapter);
+        Assert.Equal("Study", renamed.Bookmarks[1].Name);
+        Assert.Equal(ReadingPlanService.PreviousDefaultBookmarkName, renamed.Bookmarks[2].Name);
+        Assert.Equal("Psalm", renamed.Bookmarks[3].Name);
+        Assert.Equal("old", renamed.CurrentBookmarkId);
+        Assert.Same(renamed, _plans.RenameUntouchedDefaults(renamed));
     }
 
     [Fact]

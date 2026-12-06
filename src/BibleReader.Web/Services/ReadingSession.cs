@@ -41,7 +41,12 @@ public sealed class ReadingSession
             }
             else
             {
-                Plan = stored;
+                var migrated = _plans.RenameUntouchedDefaults(stored);
+                Plan = migrated;
+                if (!ReferenceEquals(migrated, stored))
+                {
+                    await _store.WriteAsync(migrated);
+                }
             }
         }
         catch (Exception ex) when (ex is ReadingPlanException or JSException)

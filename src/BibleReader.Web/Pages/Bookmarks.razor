@@ -122,7 +122,7 @@
         @if (_resetArmed)
         {
             <div class="notice" @ref="_notice" role="status">
-                <p>Replace this plan with one bookmark, Genesis through Revelation, at Genesis 1?</p>
+                <p>Replace this plan with one bookmark named Full Bible, covering Genesis through Revelation, starting at Genesis 1?</p>
                 <div class="toolbar">
                     <button type="button" class="primary" @onclick="ConfirmReset">Start over from Genesis 1</button>
                     <button type="button" class="quiet" @onclick="() => _resetArmed = false">Keep my plan</button>
@@ -258,7 +258,7 @@
 
         var current = plan.Bookmarks.First(bookmark => bookmark.Id == plan.CurrentBookmarkId);
         var count = plan.Bookmarks.Count == 1 ? "1 bookmark" : $"{plan.Bookmarks.Count} bookmarks";
-        _pendingSummary = $"Replace the plan in this browser with {count} from {source}? Today would be {current.Name}, {Plans.FormatPassage(current)}.";
+        _pendingSummary = $"Replace the plan in this browser with {count} from {source}? The current reading would be {current.Name}, {Plans.FormatPassage(current)}.";
     }
 
     private async Task ConfirmImport()

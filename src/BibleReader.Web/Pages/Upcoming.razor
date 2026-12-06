@@ -9,7 +9,7 @@
 {
     var readings = Plans.PreviewNext(plan, _count);
     <h1>Upcoming</h1>
-    <p class="lede">What comes up after you press Next bookmark, one press per row. Looking at this list does not move your place.</p>
+    <p class="lede">The next readings after you press Next Reading, one press per row. Looking at this list does not move your current reading.</p>
     <div class="field">
         <label for="ahead">Readings to show</label>
         <input id="ahead" type="number" inputmode="numeric" min="1" max="100" value="@_count" @onchange="OnCount" />
