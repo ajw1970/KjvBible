@@ -60,10 +60,12 @@ public sealed class ReadingPlanService
 
     public string FormatPassage(Bookmark bookmark) => Describe(bookmark, 0).Passage;
 
-    public string RangeLabel(Bookmark bookmark)
+    public string RangeLabel(Bookmark bookmark) => RangeLabel(bookmark.StartBook, bookmark.EndBook);
+
+    public string RangeLabel(string startBook, string endBook)
     {
-        var start = _catalog.Require(bookmark.StartBook).Name;
-        var end = _catalog.Require(bookmark.EndBook).Name;
+        var start = _catalog.Require(startBook).Name;
+        var end = _catalog.Require(endBook).Name;
         return start == end ? start : $"{start} – {end}";
     }
 

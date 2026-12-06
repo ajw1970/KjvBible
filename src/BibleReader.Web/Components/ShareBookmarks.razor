@@ -1,0 +1,107 @@
+@inject ReadingSession Session
+@inject BookmarkShare Share
+@inject LocalReadingPlanStore Store
+
+@if (Session.Plan is { Bookmarks.Count: > 0 })
+{
+    <div class="share-block">
+        <button type="button" class="@ButtonClass" @onclick="Open">@Label</button>
+        @if (_open)
+        {
+            <div class="notice" role="status">
+                <p>A link to these bookmark names and ranges, in this order. It does not include the current reading or any chapter.</p>
+                @if (_error is not null)
+                {
+                    <p class="banner" role="alert">@_error</p>
+                }
+                else if (_status is not null)
+                {
+                    <p>@_status</p>
+                }
+                <div class="field">
+                    <label for="share-link">Share link</label>
+                    <input id="share-link" class="share-link" readonly value="@_url" />
+                </div>
+                <div class="toolbar">
+                    <button type="button" class="primary" @onclick="Copy">Copy link</button>
+                    @if (_canShare)
+                    {
+                        <button type="button" class="secondary" @onclick="NativeShare">Share</button>
+                    }
+                    <button type="button" class="quiet" @onclick="Close">Close</button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string Label { get; set; } = "Share";
+    [Parameter] public string ButtonClass { get; set; } = "quiet";
+
+    private bool _open;
+    private bool _canShare;
+    private string _url = "";
+    private string? _status;
+    private string? _error;
+
+    private async Task Open()
+    {
+        _status = null;
+        _error = null;
+        if (Session.Plan is not { Bookmarks.Count: > 0 } plan)
+        {
+            _error = "There are no bookmarks to share.";
+            _open = true;
+            return;
+        }
+
+        try
+        {
+            var page = await Store.GetPageUrlAsync();
+            _url = Share.ToUrl(page, plan);
+            _canShare = await Store.CanShareAsync();
+            _open = true;
+        }
+        catch (Exception ex) when (ex is ReadingPlanException or JSException)
+        {
+            _error = ex.Message;
+            _open = true;
+        }
+    }
+
+    private void Close() => _open = false;
+
+    private async Task Copy()
+    {
+        try
+        {
+            await Store.CopyAsync(_url);
+            _status = "Link copied.";
+            _error = null;
+        }
+        catch (JSException ex)
+        {
+            _error = ex.Message;
+            _status = null;
+        }
+    }
+
+    private async Task NativeShare()
+    {
+        try
+        {
+            await Store.NativeShareAsync(_url);
+            _status = null;
+            _error = null;
+        }
+        catch (JSException ex) when (ex.Message.Contains("AbortError", StringComparison.OrdinalIgnoreCase))
+        {
+            _status = null;
+        }
+        catch (JSException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

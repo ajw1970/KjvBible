@@ -18,6 +18,41 @@ window.bibleReaderStorage = {
       element.scrollIntoView({ block: "center" });
     }
   },
+  fragment: function () {
+    return window.location.hash || "";
+  },
+  watchFragment: function (helper) {
+    if (window.__bibleShareWatch) {
+      return;
+    }
+    window.__bibleShareWatch = true;
+    window.addEventListener("hashchange", function () {
+      helper.invokeMethodAsync("OnHashChanged", window.location.hash || "");
+    });
+  },
+  pageUrl: function () {
+    return window.location.origin + window.location.pathname + window.location.search;
+  },
+  clearFragment: function () {
+    var next = window.location.pathname + window.location.search;
+    window.history.replaceState(null, "", next);
+  },
+  canShare: function () {
+    return typeof navigator.share === "function";
+  },
+  copyText: function (text) {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) {
+      throw new Error("This browser could not copy the link. Select it and copy it yourself.");
+    }
+    return navigator.clipboard.writeText(text);
+  },
+  nativeShare: function (url) {
+    return navigator.share({
+      title: "Bible bookmarks",
+      text: "A set of Bible reading bookmarks.",
+      url: url
+    });
+  },
   download: function (filename, text) {
     var blob = new Blob([text], { type: "application/json" });
     var url = URL.createObjectURL(blob);

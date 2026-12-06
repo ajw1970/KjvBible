@@ -374,6 +374,25 @@ ol.readings li {
     padding: 0.85rem 1rem;
 }
 
+.share-block {
+    margin-top: 0.85rem;
+}
+
+button.linkish {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    min-height: 44px;
+    padding: 0.35rem 0;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+}
+
+.share-link {
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI Mono", monospace;
+    font-size: 0.85rem;
+}
+
 .site-footer {
     margin-top: 1.5rem;
     color: var(--muted);

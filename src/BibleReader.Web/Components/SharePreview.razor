@@ -1,0 +1,97 @@
+@inject ReadingSession Session
+@inject ReadingPlanService Plans
+@inject NavigationManager Navigation
+
+<PageTitle>Shared bookmarks</PageTitle>
+@if (Session.Incoming is { IsValid: true } offer)
+{
+    <h1>Shared bookmarks</h1>
+    <p class="lede">Someone sent a reading rotation. Each bookmark starts at chapter 1 of its first book. The first one becomes the Current Reading. Nothing is saved until you choose.</p>
+    <ol class="readings">
+        @{
+            var index = 1;
+            foreach (var bookmark in offer.Bookmarks)
+            {
+                <li>
+                    <span class="step">@index</span>
+                    <div>
+                        <p class="mark-name">@bookmark.Name</p>
+                        <p class="meta">@Plans.RangeLabel(bookmark.StartBook, bookmark.EndBook)</p>
+                    </div>
+                </li>
+                index++;
+            }
+        }
+    </ol>
+    @if (_error is not null)
+    {
+        <p class="banner" role="alert">@_error</p>
+    }
+    @if (Session.Plan is { Bookmarks.Count: > 0 } existing)
+    {
+        <p>You already have @(existing.Bookmarks.Count == 1 ? "1 bookmark" : $"{existing.Bookmarks.Count} bookmarks") in this browser.</p>
+        @if (_confirmReplace)
+        {
+            <div class="notice">
+                <p>Replace the bookmarks in this browser? Your current reading will be forgotten.</p>
+                <div class="toolbar">
+                    <button type="button" class="primary" @onclick="() => Adopt(false)">Replace my bookmarks</button>
+                    <button type="button" class="quiet" @onclick="() => _confirmReplace = false">Cancel</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="toolbar">
+                <button type="button" class="primary" @onclick="() => _confirmReplace = true">Use these bookmarks</button>
+                <button type="button" class="secondary" @onclick="() => Adopt(true)">Add to the end</button>
+                <button type="button" class="quiet" @onclick="Dismiss">Keep my bookmarks</button>
+            </div>
+            <p class="meta">Add to the end keeps your current reading where it is. Use these bookmarks replaces the list after you confirm.</p>
+        }
+    }
+    else
+    {
+        <div class="toolbar">
+            <button type="button" class="primary" @onclick="() => Adopt(false)">Use these bookmarks</button>
+            <button type="button" class="quiet" @onclick="Dismiss">Not now</button>
+        </div>
+    }
+}
+else
+{
+    <h1>This link could not be used</h1>
+    <p class="banner" role="alert">@(Session.Incoming?.Error ?? "This share link is damaged and could not be read.")</p>
+    <p>Your saved bookmarks were not changed.</p>
+    <button type="button" class="primary" @onclick="Dismiss">Continue</button>
+}
+
+@code {
+    private bool _confirmReplace;
+    private string? _error;
+
+    private async Task Adopt(bool append)
+    {
+        try
+        {
+            await Session.UseSharedAsync(append);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception ex) when (ex is ReadingPlanException or JSException)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task Dismiss()
+    {
+        try
+        {
+            await Session.DismissShareAsync();
+        }
+        catch (JSException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}
