@@ -5,7 +5,7 @@
 @if (Session.Plan is { Bookmarks.Count: > 0 })
 {
     <div class="share-block">
-        <button type="button" class="@ButtonClass" @onclick="Open">@Label</button>
+        <button type="button" class="@ButtonClass" title="@Label" aria-label="@Label" @onclick="Open"><Icon Name="share" /> <span>@Label</span></button>
         @if (_open)
         {
             <div class="notice" role="status">
