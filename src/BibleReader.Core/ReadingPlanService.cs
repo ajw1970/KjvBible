@@ -45,7 +45,35 @@ public sealed class ReadingPlanService
             && bookmark.StartBook == "Genesis"
             && bookmark.EndBook == "Revelation"
             && bookmark.CurrentBook == "Genesis"
-            && bookmark.CurrentChapter == 1;
+            && bookmark.CurrentChapter == 1
+            && bookmark.ExcludedBooks.Count == 0;
+    }
+
+    public ReadingPlan CreateStarter(StarterPlan plan)
+    {
+        var empty = new ReadingPlan { CurrentBookmarkId = "", Bookmarks = Array.Empty<Bookmark>() };
+        var matthew = _catalog.Require("Matthew");
+        var oldTestamentEnd = _catalog.Books.Last(book => book.Id < matthew.Id).Name;
+        var newTestamentEnd = _catalog.Books[^1].Name;
+        return plan switch
+        {
+            StarterPlan.FullBible => CreateDefault(),
+            StarterPlan.OldAndNewTestaments => Add(
+                Add(empty, "Old Testament", "Genesis", oldTestamentEnd),
+                "New Testament",
+                matthew.Name,
+                newTestamentEnd),
+            StarterPlan.OldNewAndWisdom => Add(
+                Add(
+                    Add(empty, "Old Testament", "Genesis", oldTestamentEnd, excludedBooks: new[] { "Psalm", "Proverbs" }),
+                    "New Testament",
+                    matthew.Name,
+                    newTestamentEnd),
+                "Psalms and Proverbs",
+                "Psalm",
+                "Proverbs"),
+            _ => throw new ReadingPlanException("That starting plan is not available.")
+        };
     }
 
     public Bookmark Current(ReadingPlan plan) => plan.Bookmarks[CurrentIndex(plan)];
@@ -76,7 +104,31 @@ public sealed class ReadingPlanService
 
     public string FormatPassage(Bookmark bookmark) => Describe(bookmark, 0).Passage;
 
-    public string RangeLabel(Bookmark bookmark) => RangeLabel(bookmark.StartBook, bookmark.EndBook);
+    public string RangeLabel(Bookmark bookmark)
+    {
+        var label = RangeLabel(bookmark.StartBook, bookmark.EndBook);
+        if (bookmark.ExcludedBooks.Count == 0)
+        {
+            return label;
+        }
+
+        return $"{label}, except {JoinNames(bookmark.ExcludedBooks)}";
+    }
+
+    private static string JoinNames(IReadOnlyList<string> names)
+    {
+        if (names.Count == 1)
+        {
+            return names[0];
+        }
+
+        if (names.Count == 2)
+        {
+            return $"{names[0]} and {names[1]}";
+        }
+
+        return string.Join(", ", names.Take(names.Count - 1)) + ", and " + names[^1];
+    }
 
     public string RangeLabel(string startBook, string endBook)
     {
@@ -158,7 +210,8 @@ public sealed class ReadingPlanService
         string startBook,
         string endBook,
         string? currentBook = null,
-        int currentChapter = 1)
+        int currentChapter = 1,
+        IReadOnlyList<string>? excludedBooks = null)
     {
         var start = _catalog.Require(startBook);
         var end = _catalog.Require(endBook);
@@ -170,7 +223,8 @@ public sealed class ReadingPlanService
             StartBook = start.Name,
             EndBook = end.Name,
             CurrentBook = current.Name,
-            CurrentChapter = currentChapter
+            CurrentChapter = currentChapter,
+            ExcludedBooks = excludedBooks ?? Array.Empty<string>()
         });
 
         var bookmarks = plan.Bookmarks.ToList();
@@ -301,8 +355,8 @@ public sealed class ReadingPlanService
     {
         var normalized = Normalize(bookmark);
         var current = _catalog.Require(normalized.CurrentBook);
-        var range = _catalog.Range(normalized.StartBook, normalized.EndBook);
-        if (normalized.CurrentChapter < current.ChapterCount)
+        var range = IncludedBooks(normalized);
+        if (normalized.CurrentChapter < current.ChapterCount && !IsExcluded(normalized, current.Name))
         {
             return normalized with { CurrentChapter = normalized.CurrentChapter + 1 };
         }
@@ -310,6 +364,21 @@ public sealed class ReadingPlanService
         var nextBook = range.FirstOrDefault(book => book.Id > current.Id) ?? range[0];
         return normalized with { CurrentBook = nextBook.Name, CurrentChapter = 1 };
     }
+
+    private IReadOnlyList<Book> IncludedBooks(Bookmark bookmark)
+    {
+        var range = _catalog.Range(bookmark.StartBook, bookmark.EndBook);
+        var included = range.Where(book => !IsExcluded(bookmark, book.Name)).ToArray();
+        if (included.Length == 0)
+        {
+            throw new ReadingPlanException("A bookmark has to include at least one book.");
+        }
+
+        return included;
+    }
+
+    private static bool IsExcluded(Bookmark bookmark, string bookName) =>
+        bookmark.ExcludedBooks.Any(name => string.Equals(name, bookName, StringComparison.OrdinalIgnoreCase));
 
     private ReadingPlan Accept(ReadingPlan plan)
     {
@@ -371,6 +440,39 @@ public sealed class ReadingPlanService
             throw new ReadingPlanException($"{current.Name} is outside {start.Name}–{end.Name}.");
         }
 
+        var excluded = new List<string>();
+        foreach (var raw in bookmark.ExcludedBooks)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                continue;
+            }
+
+            var book = _catalog.Require(raw);
+            if (range.All(item => item.Id != book.Id))
+            {
+                throw new ReadingPlanException($"{book.Name} is outside {start.Name}–{end.Name}, so it cannot be skipped.");
+            }
+
+            if (excluded.Contains(book.Name, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
+            excluded.Add(book.Name);
+        }
+
+        excluded.Sort((left, right) => _catalog.Require(left).Id.CompareTo(_catalog.Require(right).Id));
+        if (excluded.Count >= range.Count)
+        {
+            throw new ReadingPlanException("A bookmark has to include at least one book.");
+        }
+
+        if (excluded.Contains(current.Name, StringComparer.Ordinal))
+        {
+            throw new ReadingPlanException($"{current.Name} is skipped on this bookmark.");
+        }
+
         if (bookmark.CurrentChapter < 1 || bookmark.CurrentChapter > current.ChapterCount)
         {
             throw new ReadingPlanException(
@@ -383,7 +485,8 @@ public sealed class ReadingPlanService
             Name = name,
             StartBook = start.Name,
             EndBook = end.Name,
-            CurrentBook = current.Name
+            CurrentBook = current.Name,
+            ExcludedBooks = excluded
         };
     }
 

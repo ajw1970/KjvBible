@@ -1,0 +1,49 @@
+@inject IJSRuntime Js
+@inject ReadingSession Session
+
+@if (_visible)
+{
+    <section class="panel welcome" aria-labelledby="welcome-title">
+        <h2 id="welcome-title">Welcome</h2>
+        <p><strong>Current Reading</strong> is the chapter you are on.</p>
+        <p><strong>Next Reading</strong> marks that chapter finished and moves ahead by one chapter. If you have more than one bookmark, it then shows the next one.</p>
+        <p><strong>Open with BibleGateway</strong> opens that chapter in the KJV print view.</p>
+        <p>Each bookmark can cover its own set of books, such as the Old Testament or just the Psalms.</p>
+        <button type="button" class="primary" @onclick="Dismiss">Got it</button>
+    </section>
+}
+
+@code {
+    private bool _visible;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Session.Incoming is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            var stored = await Js.InvokeAsync<string>("bibleReaderStorage.get", WelcomePreference.StorageKey);
+            _visible = !string.Equals(stored, WelcomePreference.Dismissed, StringComparison.Ordinal);
+        }
+        catch (JSException)
+        {
+            _visible = true;
+        }
+    }
+
+    private async Task Dismiss()
+    {
+        _visible = false;
+        try
+        {
+            await Js.InvokeVoidAsync("bibleReaderStorage.set", WelcomePreference.StorageKey, WelcomePreference.Dismissed);
+        }
+        catch (JSException)
+        {
+            // The card is already closed. The next visit may show it again.
+        }
+    }
+}

@@ -4,7 +4,7 @@
     "exclude": [
       "/api/*",
       "/_framework/*",
-      "/*.{css,js,json,png,svg,ico,woff,woff2,wasm,dat,blat,pdb,dll,webcil,map}"
+      "/*.{css,js,json,webmanifest,png,svg,ico,woff,woff2,wasm,dat,blat,pdb,dll,webcil,map}"
     ]
   },
   "mimeTypes": {
@@ -14,7 +14,8 @@
     ".dll": "application/octet-stream",
     ".webcil": "application/octet-stream",
     ".pdb": "application/octet-stream",
-    ".json": "application/json"
+    ".json": "application/json",
+    ".webmanifest": "application/manifest+json"
   },
   "globalHeaders": {
     "X-Content-Type-Options": "nosniff"

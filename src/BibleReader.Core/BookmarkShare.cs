@@ -70,6 +70,11 @@ public sealed class BookmarkShare
             payload.Append(start);
             payload.Append('|');
             payload.Append(end);
+            if (bookmark.ExcludedBooks.Count > 0)
+            {
+                payload.Append('|');
+                payload.Append(string.Join(",", bookmark.ExcludedBooks));
+            }
         }
 
         return payload.ToString();
@@ -128,7 +133,7 @@ public sealed class BookmarkShare
         var plan = new ReadingPlan { CurrentBookmarkId = "", Bookmarks = Array.Empty<Bookmark>() };
         foreach (var bookmark in bookmarks)
         {
-            plan = _plans.Add(plan, bookmark.Name, bookmark.StartBook, bookmark.EndBook);
+            plan = _plans.Add(plan, bookmark.Name, bookmark.StartBook, bookmark.EndBook, excludedBooks: bookmark.ExcludedBooks);
         }
 
         return plan;
@@ -138,7 +143,7 @@ public sealed class BookmarkShare
     {
         foreach (var bookmark in bookmarks)
         {
-            plan = _plans.Add(plan, bookmark.Name, bookmark.StartBook, bookmark.EndBook);
+            plan = _plans.Add(plan, bookmark.Name, bookmark.StartBook, bookmark.EndBook, excludedBooks: bookmark.ExcludedBooks);
         }
 
         return plan;
@@ -177,7 +182,7 @@ public sealed class BookmarkShare
             }
 
             var fields = SplitEscaped(records[index], '|').Select(Unescape).ToList();
-            if (fields.Count != 3)
+            if (fields.Count is not (3 or 4))
             {
                 throw new ReadingPlanException("A bookmark in this share link is missing a name, a start book, or an end book.");
             }
@@ -198,7 +203,13 @@ public sealed class BookmarkShare
                 var start = _catalog.Require(fields[1].Trim());
                 var end = _catalog.Require(fields[2].Trim());
                 _catalog.Range(start.Name, end.Name);
-                bookmarks.Add(new SharedBookmark(name, start.Name, end.Name));
+                IReadOnlyList<string>? excluded = null;
+                if (fields.Count == 4 && !string.IsNullOrWhiteSpace(fields[3]))
+                {
+                    excluded = fields[3].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                }
+
+                bookmarks.Add(new SharedBookmark(name, start.Name, end.Name, excluded));
             }
             catch (ReadingPlanException ex)
             {

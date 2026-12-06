@@ -1,0 +1,73 @@
+@inject ReadingSession Session
+@inject ReadingPlanService Plans
+
+<div class="plan-choices">
+    @foreach (var plan in PlansToOffer)
+    {
+        <button type="button" class="plan-choice" @onclick="() => Choose(plan)">
+            <span class="plan-title">@Title(plan)</span>
+            <span class="meta">@Detail(plan)</span>
+        </button>
+    }
+</div>
+@if (_pending is not null)
+{
+    <div class="notice">
+        <p>Replace the bookmarks on this device with @Title(_pending.Value)? Your current reading here will be forgotten.</p>
+        <div class="toolbar">
+            <button type="button" class="primary" @onclick="Apply">Use this plan</button>
+            <button type="button" class="quiet" @onclick="() => _pending = null">Keep my bookmarks</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Confirm { get; set; }
+
+    private static readonly StarterPlan[] PlansToOffer =
+    [
+        StarterPlan.FullBible,
+        StarterPlan.OldAndNewTestaments,
+        StarterPlan.OldNewAndWisdom
+    ];
+
+    private StarterPlan? _pending;
+
+    private async Task Choose(StarterPlan plan)
+    {
+        if (Confirm)
+        {
+            _pending = plan;
+            return;
+        }
+
+        await Session.ReplaceAsync(Plans.CreateStarter(plan));
+    }
+
+    private async Task Apply()
+    {
+        if (_pending is not { } plan)
+        {
+            return;
+        }
+
+        _pending = null;
+        await Session.ReplaceAsync(Plans.CreateStarter(plan));
+    }
+
+    private static string Title(StarterPlan plan) => plan switch
+    {
+        StarterPlan.FullBible => "Full Bible",
+        StarterPlan.OldAndNewTestaments => "Old Testament and New Testament",
+        StarterPlan.OldNewAndWisdom => "Old Testament, New Testament, and Psalms & Proverbs",
+        _ => "Starting plan"
+    };
+
+    private static string Detail(StarterPlan plan) => plan switch
+    {
+        StarterPlan.FullBible => "One bookmark, Genesis through Revelation.",
+        StarterPlan.OldAndNewTestaments => "Two bookmarks. Next Reading alternates between them.",
+        StarterPlan.OldNewAndWisdom => "Three bookmarks. The Old Testament one skips Psalms and Proverbs.",
+        _ => ""
+    };
+}

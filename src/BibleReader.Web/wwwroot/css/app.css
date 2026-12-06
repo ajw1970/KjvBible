@@ -440,6 +440,12 @@ ol.readings li {
     white-space: nowrap;
 }
 
+.skip-note {
+    margin: 0.05rem 0 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
 .icon-row,
 .confirm-row,
 .file-actions {
@@ -671,6 +677,71 @@ input[type="file"] {
     margin-left: 0.75rem;
 }
 
+.welcome {
+    margin-top: 0;
+    margin-bottom: 1rem;
+}
+
+.welcome p, .help-section p {
+    margin: 0.4rem 0 0.75rem;
+}
+
+.plan-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: 0.55rem;
+}
+
+button.plan-choice {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    text-align: left;
+    border-radius: 12px;
+    padding: 0.7rem 0.85rem;
+}
+
+.plan-title {
+    font-weight: 600;
+}
+
+.touch-label {
+    display: none;
+}
+
+.toast {
+    position: fixed;
+    z-index: 6;
+    left: 50%;
+    bottom: 1rem;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: calc(100% - 1.5rem);
+    padding: 0.45rem 0.45rem 0.45rem 0.95rem;
+    background: var(--ink);
+    color: var(--accent-ink);
+    border-radius: 999px;
+    box-shadow: var(--shadow);
+}
+
+.toast span {
+    font-size: 0.95rem;
+}
+
+button.toast-undo {
+    min-height: 36px;
+    padding: 0.25rem 0.8rem;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent-ink);
+    color: var(--ink);
+}
+
 @media (min-width: 40rem) {
     .pair {
         grid-template-columns: 1fr 1fr;
@@ -678,5 +749,24 @@ input[type="file"] {
 
     .app {
         padding-top: 1rem;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    button.icon-btn {
+        width: auto;
+        min-width: 44px;
+        height: auto;
+        min-height: 44px;
+        padding: 0.2rem 0.35rem 0.18rem;
+        flex-direction: column;
+        gap: 0.05rem;
+    }
+
+    .touch-label {
+        display: block;
+        font-size: 0.62rem;
+        line-height: 1;
+        font-weight: 600;
     }
 }

@@ -8,6 +8,7 @@
     var reading = Plans.DescribeCurrent(plan);
     var next = Plans.PreviewNext(plan, 1).SingleOrDefault();
     <PageTitle>@reading.ReferenceTitle · Bible bookmarks</PageTitle>
+    <WelcomeCard />
     <article class="today-card">
         <p class="eyebrow">Current Reading@(plan.Bookmarks.Count > 1 ? $" · Bookmark {Plans.CurrentIndex(plan) + 1} of {plan.Bookmarks.Count}" : "")</p>
         <h1 @ref="_heading" tabindex="-1">@reading.ReferenceTitle</h1>
@@ -27,6 +28,14 @@
             <a class="button secondary" href="@reading.BibleGatewayUrl" target="_blank" rel="noopener noreferrer">Open with BibleGateway</a>
         </div>
     </article>
+    @if (Plans.IsFreshDefault(plan))
+    {
+        <section class="panel starter">
+            <h2>Pick a starting plan</h2>
+            <p class="meta">Each choice is a set of bookmarks. You can change it later.</p>
+            <StarterPlanPicker />
+        </section>
+    }
     @if (next is not null)
     {
         <aside class="next-up">
@@ -36,6 +45,13 @@
         </aside>
     }
     <ShareBookmarks Label="Share these bookmarks" ButtonClass="linkish" />
+    @if (_undo is { } offer && offer.IsAvailable(DateTimeOffset.UtcNow))
+    {
+        <div class="toast" role="status">
+            <span>Moved to @offer.MovedTo.</span>
+            <button type="button" class="toast-undo" @onclick="Undo">Undo</button>
+        </div>
+    }
 }
 else
 {
@@ -50,6 +66,8 @@ else
     private bool _focusHeading;
     private bool _busy;
     private string? _error;
+    private UndoOffer? _undo;
+    private CancellationTokenSource? _undoTimer;
 
     protected override void OnInitialized() => Session.Changed += OnChanged;
 
@@ -73,7 +91,13 @@ else
         _error = null;
         try
         {
+            var before = Session.Plan;
             await Session.MutateAsync(Plans.Advance);
+            if (before is not null && Session.Plan is not null)
+            {
+                OfferUndo(before, Plans.DescribeCurrent(Session.Plan).ReferenceTitle);
+            }
+
             _focusHeading = true;
         }
         catch (ReadingPlanException ex)
@@ -84,6 +108,50 @@ else
         {
             _busy = false;
         }
+    }
+
+    private void OfferUndo(ReadingPlan previous, string movedTo)
+    {
+        _undoTimer?.Cancel();
+        var offeredAt = DateTimeOffset.UtcNow;
+        _undo = new UndoOffer(previous, movedTo, offeredAt);
+        var timer = new CancellationTokenSource();
+        _undoTimer = timer;
+        _ = CloseUndoAsync(timer.Token);
+    }
+
+    private async Task CloseUndoAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(ReadingUndo.Window, token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        _undo = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Undo()
+    {
+        if (_undo is not { } offer)
+        {
+            return;
+        }
+
+        var restored = offer.Restore(DateTimeOffset.UtcNow);
+        _undo = null;
+        _undoTimer?.Cancel();
+        if (restored is null)
+        {
+            return;
+        }
+
+        await Session.ReplaceAsync(restored);
+        _focusHeading = true;
     }
 
     private void OnChanged() => _ = InvokeAsync(StateHasChanged);
@@ -98,5 +166,9 @@ else
         return !string.Equals(Compact(name), Compact(range), StringComparison.OrdinalIgnoreCase);
     }
 
-    public void Dispose() => Session.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Session.Changed -= OnChanged;
+        _undoTimer?.Cancel();
+    }
 }
