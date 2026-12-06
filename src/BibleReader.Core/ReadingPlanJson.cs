@@ -24,6 +24,18 @@ internal static class ReadingPlanJson
                 writer.WriteString("endBook", bookmark.EndBook);
                 writer.WriteString("currentBook", bookmark.CurrentBook);
                 writer.WriteNumber("currentChapter", bookmark.CurrentChapter);
+                if (bookmark.ExcludedBooks.Count > 0)
+                {
+                    writer.WritePropertyName("excludedBooks");
+                    writer.WriteStartArray();
+                    foreach (var book in bookmark.ExcludedBooks)
+                    {
+                        writer.WriteStringValue(book);
+                    }
+
+                    writer.WriteEndArray();
+                }
+
                 writer.WriteEndObject();
             }
 
@@ -276,8 +288,35 @@ internal static class ReadingPlanJson
             StartBook = start.Trim(),
             EndBook = end.Trim(),
             CurrentBook = current.Trim(),
-            CurrentChapter = chapter
+            CurrentChapter = chapter,
+            ExcludedBooks = ReadExcluded(item, index)
         };
+    }
+
+    private static IReadOnlyList<string> ReadExcluded(JsonElement item, int index)
+    {
+        if (!TryGet(item, "excludedBooks", out var list) || list.ValueKind == JsonValueKind.Null)
+        {
+            return Array.Empty<string>();
+        }
+
+        if (list.ValueKind != JsonValueKind.Array)
+        {
+            throw new ReadingPlanException($"Bookmark {index} lists skipped books in the wrong shape.");
+        }
+
+        var names = new List<string>();
+        foreach (var entry in list.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(entry.GetString()))
+            {
+                throw new ReadingPlanException($"Bookmark {index} has a skipped book that is not a name.");
+            }
+
+            names.Add(entry.GetString()!.Trim());
+        }
+
+        return names;
     }
 
     private static int? ReadVersion(JsonElement root)

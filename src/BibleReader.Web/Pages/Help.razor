@@ -1,0 +1,52 @@
+@page "/help"
+@inject IJSRuntime Js
+@inject NavigationManager Navigation
+
+<PageTitle>How it works · Bible bookmarks</PageTitle>
+<h1>How it works</h1>
+
+<section class="panel help-section">
+    <h2>Reading</h2>
+    <p><strong>Current Reading</strong> is the chapter on the main screen. <strong>Next Reading</strong> marks that chapter finished and moves ahead by one chapter. <strong>Open with BibleGateway</strong> opens the chapter in the KJV print view. For a few seconds after Next Reading, <strong>Undo</strong> puts you back where you were.</p>
+</section>
+
+<section class="panel help-section">
+    <h2>Bookmarks</h2>
+    <p>A bookmark covers a set of books, such as Genesis through Malachi, or a single book. You choose the name, the start book, the end book, and the chapter you are on. Next Reading walks that set, then the next bookmark. The name is only a label. Psalm is read as Psalms.</p>
+    <p>A new visitor can pick a starting plan: the whole Bible, the Old Testament and the New Testament, or those two plus Psalms and Proverbs on their own. The Old Testament bookmark in that third plan skips Psalms and Proverbs so they are not read twice. <a href="bookmarks">Bookmarks</a> can start from a plan later, and it asks before replacing what you already have.</p>
+</section>
+
+<section class="panel help-section">
+    <h2>Share link and sync code</h2>
+    <p>A <strong>share link</strong> is a one-time copy of bookmark names and book ranges. It does not include the chapter you are on. After someone uses it, each device keeps its own place. A share link also keeps books a starter plan skips, such as leaving Psalms out of the Old Testament.</p>
+    <p>A <strong>sync code</strong> is live. Every device with the code stays on the same bookmarks, including the current chapter. Anyone with the code can see and change them. Keep the code somewhere safe. If it is lost on every device, that synced set cannot be opened again. Turning sync off on one device forgets the code there and leaves the bookmarks that are already on it.</p>
+</section>
+
+<section class="panel help-section">
+    <h2>Add to the home screen</h2>
+    <p>On an iPhone, open this site in Safari, tap Share, then <strong>Add to Home Screen</strong>. On Android, open the browser menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. The icon is labeled Bible bookmarks. The app still keeps a copy on the device, so a chapter you already opened can be there without a network. Sync needs a connection.</p>
+    <button type="button" class="secondary" @onclick="ShowWelcome">Show the welcome again</button>
+</section>
+
+@code {
+    private async Task ShowWelcome()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("bibleReaderStorage.remove", WelcomePreference.StorageKey);
+        }
+        catch (JSException)
+        {
+            try
+            {
+                await Js.InvokeVoidAsync("bibleReaderStorage.set", WelcomePreference.StorageKey, "");
+            }
+            catch (JSException)
+            {
+                return;
+            }
+        }
+
+        Navigation.NavigateTo("/");
+    }
+}

@@ -15,8 +15,12 @@
                     <h2 id="@Id("title")" title="@Bookmark.Name">@Bookmark.Name</h2>
                     <p class="bm-detail">
                         <span class="passage-line">@Plans.FormatPassage(Bookmark)</span>
-                        <span class="meta">@Plans.RangeLabel(Bookmark)</span>
+                        <span class="meta" title="@Plans.RangeLabel(Bookmark)">@Plans.RangeLabel(Bookmark.StartBook, Bookmark.EndBook)</span>
                     </p>
+                    @if (Bookmark.ExcludedBooks.Count > 0)
+                    {
+                        <p class="skip-note">Skips @string.Join(" and ", Bookmark.ExcludedBooks)</p>
+                    }
                 </div>
             </div>
             @if (_confirmDelete)
@@ -25,9 +29,11 @@
                     <p>Delete “@Bookmark.Name”?</p>
                     <button type="button" class="icon-btn danger" title="Delete" aria-label="@($"Delete {Bookmark.Name}")" @onclick="ConfirmDelete">
                         <Icon Name="delete" />
+                        <span class="touch-label" aria-hidden="true">Delete</span>
                     </button>
                     <button type="button" class="icon-btn" title="Keep" aria-label="@($"Keep {Bookmark.Name}")" @onclick="() => _confirmDelete = false">
                         <Icon Name="keep" />
+                        <span class="touch-label" aria-hidden="true">Keep</span>
                     </button>
                 </div>
             }
@@ -36,21 +42,26 @@
                 <div class="icon-row" role="group" aria-label="@($"Actions for {Bookmark.Name}")">
                     <button type="button" class="icon-btn" title="Edit" aria-label="@($"Edit {Bookmark.Name}")" @onclick="BeginEdit">
                         <Icon Name="edit" />
+                        <span class="touch-label" aria-hidden="true">Edit</span>
                     </button>
                     <button type="button" class="icon-btn" title="Move up" aria-label="@($"Move {Bookmark.Name} up")" @onclick="MoveUp" disabled="@(!CanMoveUp)">
                         <Icon Name="up" />
+                        <span class="touch-label" aria-hidden="true">Up</span>
                     </button>
                     <button type="button" class="icon-btn" title="Move down" aria-label="@($"Move {Bookmark.Name} down")" @onclick="MoveDown" disabled="@(!CanMoveDown)">
                         <Icon Name="down" />
+                        <span class="touch-label" aria-hidden="true">Down</span>
                     </button>
                     @if (!IsCurrent)
                     {
                         <button type="button" class="icon-btn" title="Set as current reading" aria-label="@($"Set {Bookmark.Name} as the current reading")" @onclick="MakeCurrent">
                             <Icon Name="current" />
+                            <span class="touch-label" aria-hidden="true">Current</span>
                         </button>
                     }
                     <button type="button" class="icon-btn danger" title="Delete" aria-label="@($"Delete {Bookmark.Name}")" @onclick="() => _confirmDelete = true">
                         <Icon Name="delete" />
+                        <span class="touch-label" aria-hidden="true">Delete</span>
                     </button>
                 </div>
             }
@@ -180,7 +191,8 @@
                 StartBook = _startBook,
                 EndBook = _endBook,
                 CurrentBook = _currentBook,
-                CurrentChapter = chapter
+                CurrentChapter = chapter,
+                ExcludedBooks = ExclusionsStillInRange()
             });
             _editing = false;
             _error = null;
@@ -241,11 +253,33 @@
     {
         try
         {
-            return Catalog.Range(_startBook, _endBook);
+            return Catalog.Range(_startBook, _endBook)
+                .Where(book => !Bookmark.ExcludedBooks.Contains(book.Name, StringComparer.OrdinalIgnoreCase))
+                .ToArray();
         }
         catch (ReadingPlanException)
         {
             return Array.Empty<Book>();
+        }
+    }
+
+    private IReadOnlyList<string> ExclusionsStillInRange()
+    {
+        if (Bookmark.ExcludedBooks.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        try
+        {
+            var range = Catalog.Range(_startBook, _endBook);
+            return Bookmark.ExcludedBooks
+                .Where(name => range.Any(book => string.Equals(book.Name, name, StringComparison.OrdinalIgnoreCase)))
+                .ToArray();
+        }
+        catch (ReadingPlanException)
+        {
+            return Array.Empty<string>();
         }
     }
 

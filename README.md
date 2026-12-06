@@ -19,11 +19,16 @@ A new browser starts with one bookmark named Full Bible, covering Genesis throug
 
 ## What you can do
 
-- **Today** shows the current reading, opens it with BibleGateway in the KJV print view (`interface=print`), and moves to the next reading. Upcoming passage links use that same address.
+- **Today** shows the current reading, opens it with BibleGateway in the KJV print view (`interface=print`), and moves to the next reading. For about eight seconds, **Undo** puts the previous chapter back and syncs that restore. Upcoming passage links use that same address.
+- A first visit shows a short welcome. **Got it** hides it on this device. **Help** can show it again. It waits until a share link or a sync join is finished.
+- A brand-new plan can start as the whole Bible, as the Old Testament and the New Testament, or as those two plus Psalms and Proverbs. The Old Testament bookmark in that third plan skips Psalms and Proverbs. **Bookmarks** can start from a plan later, and it asks before replacing what is already there.
 - **Upcoming** lists the next readings without saving that move. The console app's numeric argument did save.
 - **Bookmarks** adds, renames, reorders, and deletes bookmarks, and sets the book range and the current chapter. Names are labels. A name can be "Morning psalms" or "Genesis-Leviticus"; the range is chosen separately.
 - **Download a copy** writes the version 2 JSON file. **Import a JSON file** reads that file, or the original console file, back into this browser.
-- **Share** copies a link to this site. The link lists bookmark names and book ranges, in rotation order. It does not include the current reading or any chapter. On a phone, the same panel can open the share sheet. That is a one-time copy. **Sync** is different: devices that share a sync code stay on the same bookmarks, including the current reading.
+- **Share** copies a link to this site. The link lists bookmark names and book ranges, in rotation order. It does not include the current reading or any chapter. A skipped book, such as Psalms left out of the Old Testament, is included so the copy keeps that skip. On a phone, the same panel can open the share sheet. That is a one-time copy. **Sync** is different: devices that share a sync code stay on the same bookmarks, including the current reading.
+- **Help** explains reading, bookmarks, the difference between a share link and a sync code, and how to add the site to a phone's home screen.
+
+The site is an installable web app. The name is Bible bookmarks, the short name is Bookmarks, and the theme color is the dark green `#1f4d45`. The published service worker keeps a versioned cache of that build and deletes the previous cache when a new build activates. Page loads try the network first, so an open tab does not stay on an old build forever. Requests under `/api/` are not intercepted and are not cached. `staticwebapp.config.json` still sends unknown pages to `index.html` and leaves `/api/*` for the functions.
 
 ## Sync between devices
 
