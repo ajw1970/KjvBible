@@ -2,6 +2,8 @@
 
 A static website for the reading rotation in `BibleReaderApp`. Each visitor keeps their own bookmarks in the browser. There are no accounts and no server.
 
+The site address is [https://biblebookmarks.app](https://biblebookmarks.app). `www.biblebookmarks.app` and the original Azure host `ambitious-field-0fe75c710.6.azurestaticapps.net` send the browser there before the app opens. Preview hosts such as `ambitious-field-0fe75c710-20.centralus.6.azurestaticapps.net` are not redirected. Bookmarks saved on an old address are carried in the link fragment (`/migrate#...`), which stays in the browser and is not sent to the server. If biblebookmarks.app already has its own bookmarks in that browser, it asks before replacing them. The next visit from the old address only redirects. Share links and sync links use the address currently open, so a preview link stays on that preview. The install manifest uses a relative start address for the same reason.
+
 You read one chapter at a time. The chapter on screen is the current reading. **Next Reading** marks that chapter finished and moves to the next reading: the chapter where you left the next bookmark. With one bookmark, the next reading is the next chapter in that same range. At the end of a bookmark's books, it wraps to the first book in its range.
 
 ## Run it
@@ -15,7 +17,7 @@ dotnet run --project src/BibleReader.Web --launch-profile http
 
 Open `http://localhost:5269`.
 
-A new browser starts with one bookmark named Full Bible, covering Genesis through Revelation, at Genesis 1. The plan is stored in `localStorage` under `bible-reader.plan.v2`. Download a copy from **Bookmarks** if you want a backup. Nothing is sent to a server. The BibleGateway link only opens when you choose it. A bookmark still named Genesis–Revelation that covers the whole Bible is renamed to Full Bible the next time this browser opens the plan. A name you chose is left as it is.
+A new browser starts with one bookmark named Full Bible, covering Genesis through Revelation, at Genesis 1. The plan is stored in `localStorage` under `bible-reader.plan.v2`. Download a copy from **Bookmarks** if you want a backup. The BibleGateway link only opens when you choose it. A bookmark still named Genesis–Revelation that covers the whole Bible is renamed to Full Bible the next time this browser opens the plan. A name you chose is left as it is.
 
 ## What you can do
 
