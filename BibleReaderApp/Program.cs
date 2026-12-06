@@ -98,7 +98,7 @@ namespace BibleReaderApp
             {
                 var currentPositionArg = currentPosition.Replace(' ', '+');
                 var process = new System.Diagnostics.Process();
-                process.StartInfo.FileName = $"https://www.biblegateway.com/passage/?search={currentPositionArg}&version=KJV";
+                process.StartInfo.FileName = $"https://www.biblegateway.com/passage/?search={currentPositionArg}&version=KJV&interface=print";
                 process.Start();
             }
 

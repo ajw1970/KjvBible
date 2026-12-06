@@ -17,7 +17,7 @@ public class ReadingPlanTests
         Assert.Equal(1, bookmark.CurrentChapter);
         Assert.Equal("Genesis 1:1-31", _plans.FormatPassage(bookmark));
         Assert.Equal(
-            "https://www.biblegateway.com/passage/?search=Genesis+1:1-31&version=KJV",
+            "https://www.biblegateway.com/passage/?search=Genesis+1:1-31&version=KJV&interface=print",
             _plans.BibleGatewayUrl(_plans.FormatPassage(bookmark)));
     }
 
@@ -100,7 +100,7 @@ public class ReadingPlanTests
         Assert.Equal("Revelation", today.Name);
         Assert.Equal("Revelation 4:1-11", today.Passage);
         Assert.Equal(
-            "https://www.biblegateway.com/passage/?search=Revelation+4:1-11&version=KJV",
+            "https://www.biblegateway.com/passage/?search=Revelation+4:1-11&version=KJV&interface=print",
             today.BibleGatewayUrl);
 
         var psalm = original.Bookmarks.Single(bookmark => bookmark.Name == "Psalm");

@@ -19,7 +19,7 @@ A new browser starts with one bookmark named Full Bible, covering Genesis throug
 
 ## What you can do
 
-- **Today** shows the current reading, opens it with BibleGateway in the KJV, and moves to the next reading.
+- **Today** shows the current reading, opens it with BibleGateway in the KJV print view (`interface=print`), and moves to the next reading. Upcoming passage links use that same address.
 - **Upcoming** lists the next readings without saving that move. The console app's numeric argument did save.
 - **Bookmarks** adds, renames, reorders, and deletes bookmarks, and sets the book range and the current chapter. Names are labels. A name can be "Morning psalms" or "Genesis-Leviticus"; the range is chosen separately.
 - **Download a copy** writes the version 2 JSON file. **Import a JSON file** reads that file, or the original console file, back into this browser.

@@ -55,7 +55,7 @@ public sealed class ReadingPlanService
         }
 
         var search = passage.Trim().Replace(" ", "+", StringComparison.Ordinal);
-        return $"https://www.biblegateway.com/passage/?search={search}&version=KJV";
+        return $"https://www.biblegateway.com/passage/?search={search}&version=KJV&interface=print";
     }
 
     public string FormatPassage(Bookmark bookmark) => Describe(bookmark, 0).Passage;
