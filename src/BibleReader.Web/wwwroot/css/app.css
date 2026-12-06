@@ -612,6 +612,30 @@ button.linkish {
     font-size: 0.92rem;
 }
 
+.sync-status {
+    margin: 0 0 0.2rem;
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+}
+
+.sync-code {
+    font-family: ui-monospace, "Cascadia Code", "Segoe UI Mono", monospace;
+    font-size: 0.92rem;
+    word-break: break-all;
+}
+
+.qr {
+    width: 180px;
+    height: 180px;
+    margin-top: 0.6rem;
+    background: #fffdf8;
+}
+
+.qr svg {
+    width: 100%;
+    height: 100%;
+}
+
 :focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;

@@ -16,6 +16,7 @@ public class ReadingPlanTests
         Assert.Equal("Genesis", bookmark.CurrentBook);
         Assert.Equal(1, bookmark.CurrentChapter);
         Assert.Equal("Genesis 1:1-31", _plans.FormatPassage(bookmark));
+        Assert.True(_plans.IsFreshDefault(plan));
         Assert.Equal(
             "https://www.biblegateway.com/passage/?search=Genesis+1:1-31&version=KJV&interface=print",
             _plans.BibleGatewayUrl(_plans.FormatPassage(bookmark)));
@@ -31,6 +32,7 @@ public class ReadingPlanTests
         Assert.Equal("Genesis", _plans.Current(advanced).CurrentBook);
         Assert.Equal(2, _plans.Current(advanced).CurrentChapter);
         Assert.Equal("Genesis 2:1-25", _plans.FormatPassage(_plans.Current(advanced)));
+        Assert.False(_plans.IsFreshDefault(advanced));
 
         var atEndOfGenesis = _plans.Update(plan, plan.Bookmarks[0] with { CurrentChapter = 50 });
         var exodus = _plans.Advance(atEndOfGenesis);

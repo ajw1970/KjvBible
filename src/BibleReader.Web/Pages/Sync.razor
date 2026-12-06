@@ -1,0 +1,117 @@
+@page "/sync"
+@inject DeviceSync Device
+@inject ReadingSession Session
+@inject ReadingPlanService Plans
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+@implements IDisposable
+
+<PageTitle>Join sync · Bible bookmarks</PageTitle>
+<h1>Join sync</h1>
+<p class="lede">A sync code keeps devices on one shared set, including the current reading. A share link is a one-time copy, and each device keeps its own place.</p>
+
+@if (_error is not null)
+{
+    <p class="banner" role="alert">@_error</p>
+}
+
+@if (string.IsNullOrWhiteSpace(_code))
+{
+    <p>Open a sync link from another device, or paste a code below.</p>
+    <div class="field">
+        <label for="sync-page-code">Sync code</label>
+        <input id="sync-page-code" @bind="_typed" autocomplete="off" spellcheck="false" />
+    </div>
+    <button type="button" class="primary" @onclick="UseTyped" disabled="@_busy">Use this code</button>
+}
+else if (Device.Code == _code)
+{
+    <p>This device is already using this sync code.</p>
+    <a class="button secondary" href="/">Back to the current reading</a>
+}
+else
+{
+    <p class="sync-code">@_code</p>
+    @if (NeedsConfirm())
+    {
+        <p>This device already has bookmarks. Joining replaces them, including the current reading.</p>
+        <div class="toolbar">
+            <button type="button" class="primary" @onclick="Join" disabled="@_busy">Replace my bookmarks</button>
+            <a class="button quiet" href="/">Keep my bookmarks</a>
+        </div>
+    }
+    else
+    {
+        <button type="button" class="primary" @onclick="Join" disabled="@_busy">Use this sync code</button>
+    }
+}
+
+@code {
+    private string? _code;
+    private string _typed = "";
+    private string? _error;
+    private bool _busy;
+
+    protected override void OnInitialized() => Session.Changed += OnChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !Session.IsReady)
+        {
+            return;
+        }
+
+        var hash = await Js.InvokeAsync<string>("bibleReaderStorage.fragment");
+        var code = hash.Trim().TrimStart('#');
+        if (BibleReader.Sync.SyncCode.IsValid(code))
+        {
+            _code = code;
+            StateHasChanged();
+        }
+    }
+
+    private void UseTyped()
+    {
+        _error = null;
+        if (!BibleReader.Sync.SyncCode.IsValid(_typed))
+        {
+            _error = "That code doesn't look right. It should be a long string of letters and numbers.";
+            return;
+        }
+
+        _code = _typed.Trim();
+    }
+
+    private async Task Join()
+    {
+        if (string.IsNullOrWhiteSpace(_code))
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Device.JoinAsync(_code);
+            Navigation.NavigateTo("/");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or ReadingPlanException)
+        {
+            _error = ex is HttpRequestException or TaskCanceledException
+                ? "Couldn't join. This device is offline, and the bookmarks stayed here."
+                : ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private bool NeedsConfirm() =>
+        Device.IsOn || (Session.Plan is { } plan && !Plans.IsFreshDefault(plan));
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Session.Changed -= OnChanged;
+}

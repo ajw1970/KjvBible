@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject ReadingSession Session
 @inject ReadingPlanService Plans
+@inject DeviceSync Sync
 
 <a class="skip" href="#main">Skip to content</a>
 <div class="app">
@@ -43,12 +44,20 @@
     </main>
 
     <footer class="site-footer">
-        <p>Saved in this browser only. Download a copy from Bookmarks if you want a backup.</p>
+        @if (Sync.IsOn && !string.IsNullOrEmpty(Sync.Status))
+        {
+            <p class="sync-status">@Sync.Status</p>
+        }
+        <p>Saved in this browser. Download a copy from Bookmarks if you want a backup.</p>
     </footer>
 </div>
 
 @code {
-    protected override void OnInitialized() => Session.Changed += OnChanged;
+    protected override void OnInitialized()
+    {
+        Session.Changed += OnChanged;
+        Sync.Changed += OnChanged;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -62,5 +71,9 @@
 
     private async Task StartFresh() => await Session.ReplaceAsync(Plans.CreateDefault());
 
-    public void Dispose() => Session.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Session.Changed -= OnChanged;
+        Sync.Changed -= OnChanged;
+    }
 }

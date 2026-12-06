@@ -13,6 +13,26 @@ window.bibleReaderStorage = {
       throw new Error("This browser could not save the reading plan.");
     }
   },
+  remove: function (key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (error) {
+      throw new Error("This browser could not update local storage.");
+    }
+  },
+  watchVisibility: function (helper) {
+    if (window.__bibleSyncWatch) {
+      return;
+    }
+    window.__bibleSyncWatch = true;
+    var ping = function () {
+      if (document.visibilityState === "visible") {
+        helper.invokeMethodAsync("OnVisible");
+      }
+    };
+    document.addEventListener("visibilitychange", ping);
+    window.addEventListener("focus", ping);
+  },
   show: function (element) {
     if (element && element.scrollIntoView) {
       element.scrollIntoView({ block: "center" });

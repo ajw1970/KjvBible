@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BibleReader.Core\BibleReader.Core.csproj" />
+    <ProjectReference Include="..\..\src\BibleReader.Sync\BibleReader.Sync.csproj" />
   </ItemGroup>
 
   <ItemGroup>

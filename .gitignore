@@ -35,3 +35,4 @@ Storage.ide
 Packages/
 
 .idea/
+local.settings.json

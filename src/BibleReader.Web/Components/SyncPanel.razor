@@ -1,0 +1,143 @@
+@inject DeviceSync Sync
+@inject ReadingSession Session
+@inject ReadingPlanService Plans
+@implements IDisposable
+
+<details class="panel fold">
+    <summary><Icon Name="sync" /> Sync</summary>
+    <div class="fold-body">
+        <p class="meta">Sync keeps every device that has this code on the same bookmarks, including the current reading. A share link is different: it copies the list once, and each device keeps its own place.</p>
+        <p class="meta">Anyone with the code can see and change the bookmarks. If the code is lost on every device, that synced set cannot be opened again. The bookmarks on this device stay either way.</p>
+        @if (_error is not null)
+        {
+            <p class="banner" role="alert">@_error</p>
+        }
+        @if (Sync.IsOn)
+        {
+            <p class="sync-status">@Sync.Status</p>
+            <div class="file-actions">
+                <button type="button" class="chip" @onclick="ToggleCode">@( _showCode ? "Hide code" : "Show my code" )</button>
+                <button type="button" class="chip" @onclick="TurnOff">Turn off sync on this device</button>
+            </div>
+            @if (_showCode && Sync.Code is not null)
+            {
+                <SyncCodeCard Code="@Sync.Code" />
+            }
+        }
+        else
+        {
+            <div class="file-actions">
+                <button type="button" class="primary" @onclick="TurnOn" disabled="@_busy">Turn on sync</button>
+            </div>
+            <div class="field">
+                <label for="join-code">Join with a code</label>
+                <input id="join-code" @bind="_joinCode" autocomplete="off" spellcheck="false" placeholder="Paste a sync code" />
+            </div>
+            <button type="button" class="secondary" @onclick="AskJoin" disabled="@_busy">Join</button>
+        }
+        @if (_confirm)
+        {
+            <div class="notice">
+                <p>Replace the bookmarks on this device with the synced set? Your current reading here will be forgotten.</p>
+                <div class="toolbar">
+                    <button type="button" class="primary" @onclick="ConfirmJoin">Replace my bookmarks</button>
+                    <button type="button" class="quiet" @onclick="() => _confirm = false">Keep my bookmarks</button>
+                </div>
+            </div>
+        }
+    </div>
+</details>
+
+@code {
+    private string _joinCode = "";
+    private string? _error;
+    private bool _busy;
+    private bool _showCode;
+    private bool _confirm;
+
+    protected override void OnInitialized() => Sync.Changed += OnChanged;
+
+    private async Task TurnOn()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Sync.TurnOnAsync();
+            _showCode = true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
+        {
+            _error = ex is HttpRequestException or TaskCanceledException
+                ? "Couldn't turn on sync. This device is offline, and the bookmarks stayed here."
+                : ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task AskJoin()
+    {
+        _error = null;
+        if (!BibleReader.Sync.SyncCode.IsValid(_joinCode))
+        {
+            _error = "That code doesn't look right. It should be a long string of letters and numbers.";
+            return;
+        }
+
+        if (NeedsConfirm())
+        {
+            _confirm = true;
+            return;
+        }
+
+        await ConfirmJoin();
+    }
+
+    private async Task ConfirmJoin()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Sync.JoinAsync(_joinCode);
+            _confirm = false;
+            _joinCode = "";
+            _showCode = true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or ReadingPlanException)
+        {
+            _error = ex is HttpRequestException or TaskCanceledException
+                ? "Couldn't join. This device is offline, and the bookmarks stayed here."
+                : ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private bool NeedsConfirm()
+    {
+        if (Sync.IsOn)
+        {
+            return true;
+        }
+
+        return Session.Plan is { } plan && !Plans.IsFreshDefault(plan);
+    }
+
+    private async Task TurnOff()
+    {
+        await Sync.TurnOffAsync();
+        _showCode = false;
+    }
+
+    private void ToggleCode() => _showCode = !_showCode;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Sync.Changed -= OnChanged;
+}

@@ -32,6 +32,22 @@ public sealed class ReadingPlanService
 
     public ReadingPlan ImportLegacySample() => Import(LegacySampleJson);
 
+    public bool IsFreshDefault(ReadingPlan plan)
+    {
+        if (plan.Bookmarks.Count != 1)
+        {
+            return false;
+        }
+
+        var bookmark = plan.Bookmarks[0];
+        return bookmark.Id == plan.CurrentBookmarkId
+            && bookmark.Name == DefaultBookmarkName
+            && bookmark.StartBook == "Genesis"
+            && bookmark.EndBook == "Revelation"
+            && bookmark.CurrentBook == "Genesis"
+            && bookmark.CurrentChapter == 1;
+    }
+
     public Bookmark Current(ReadingPlan plan) => plan.Bookmarks[CurrentIndex(plan)];
 
     public int CurrentIndex(ReadingPlan plan)
