@@ -8,14 +8,16 @@ public sealed class ReadingSession
     private readonly LocalReadingPlanStore _store;
     private readonly ReadingPlanService _plans;
     private readonly BookmarkShare _share;
+    private readonly DeviceSync _sync;
     private readonly DotNetObjectReference<ReadingSession> _self;
     private bool _loadStarted;
 
-    public ReadingSession(LocalReadingPlanStore store, ReadingPlanService plans, BookmarkShare share)
+    public ReadingSession(LocalReadingPlanStore store, ReadingPlanService plans, BookmarkShare share, DeviceSync sync)
     {
         _store = store;
         _plans = plans;
         _share = share;
+        _sync = sync;
         _self = DotNetObjectReference.Create(this);
     }
 
@@ -84,6 +86,22 @@ public sealed class ReadingSession
         {
             // A fresh visit still reads the fragment above. Only later hash edits need the listener.
         }
+
+        try
+        {
+            await _sync.StartAsync(() => Plan, ApplyRemote, Incoming is not null);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or JSException)
+        {
+            // Local bookmarks stay usable when sync cannot start.
+        }
+    }
+
+    public void ApplyRemote(ReadingPlan plan)
+    {
+        Plan = plan;
+        LoadError = null;
+        Changed?.Invoke();
     }
 
     [JSInvokable]
@@ -106,19 +124,13 @@ public sealed class ReadingSession
         }
 
         var updated = change(Plan);
-        await _store.WriteAsync(updated);
-        Plan = updated;
-        LoadError = null;
-        Changed?.Invoke();
+        await CommitLocalAsync(updated);
     }
 
     public async Task ReplaceAsync(ReadingPlan plan)
     {
-        await _store.WriteAsync(plan);
-        Plan = plan;
-        LoadError = null;
+        await CommitLocalAsync(plan);
         IsReady = true;
-        Changed?.Invoke();
     }
 
     public async Task UseSharedAsync(bool append)
@@ -131,10 +143,8 @@ public sealed class ReadingSession
         var updated = append && Plan is { Bookmarks.Count: > 0 }
             ? _share.Append(Plan, incoming.Bookmarks)
             : _share.CreatePlan(incoming.Bookmarks);
-        await _store.WriteAsync(updated);
-        Plan = updated;
+        await CommitLocalAsync(updated);
         Incoming = null;
-        LoadError = null;
         IsReady = true;
         await ClearFragmentQuietlyAsync();
         Changed?.Invoke();
@@ -144,14 +154,22 @@ public sealed class ReadingSession
     {
         if (Plan is null)
         {
-            Plan = _plans.CreateDefault();
-            await _store.WriteAsync(Plan);
+            await CommitLocalAsync(_plans.CreateDefault());
         }
 
         Incoming = null;
         LoadError = null;
         await ClearFragmentQuietlyAsync();
         Changed?.Invoke();
+    }
+
+    private async Task CommitLocalAsync(ReadingPlan plan)
+    {
+        await _store.WriteAsync(plan);
+        Plan = plan;
+        LoadError = null;
+        Changed?.Invoke();
+        _sync.NoteLocalChange();
     }
 
     private async Task ClearFragmentQuietlyAsync()

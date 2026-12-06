@@ -23,7 +23,28 @@ A new browser starts with one bookmark named Full Bible, covering Genesis throug
 - **Upcoming** lists the next readings without saving that move. The console app's numeric argument did save.
 - **Bookmarks** adds, renames, reorders, and deletes bookmarks, and sets the book range and the current chapter. Names are labels. A name can be "Morning psalms" or "Genesis-Leviticus"; the range is chosen separately.
 - **Download a copy** writes the version 2 JSON file. **Import a JSON file** reads that file, or the original console file, back into this browser.
-- **Share** copies a link to this site. The link lists bookmark names and book ranges, in rotation order. It does not include the current reading or any chapter. On a phone, the same panel can open the share sheet.
+- **Share** copies a link to this site. The link lists bookmark names and book ranges, in rotation order. It does not include the current reading or any chapter. On a phone, the same panel can open the share sheet. That is a one-time copy. **Sync** is different: devices that share a sync code stay on the same bookmarks, including the current reading.
+
+## Sync between devices
+
+Sync does not use an account or a password. **Turn on sync** on the Bookmarks page creates a long random code in the browser, uploads the bookmarks already on this device, and shows the code as text, a QR code, and a link such as `https://example/sync#<code>`. Another device opens that link, scans the QR code, or uses **Join with a code**. The code is the only key. Anyone who has it can read and change that set. If the code is lost on every device, the synced set cannot be opened again. **Turn off sync on this device** forgets the code and keeps the bookmarks that are already here.
+
+The app still keeps a copy in `localStorage`, so it works with no network. When sync is on, it pulls on load and when the tab becomes visible, and it pushes a moment after each change (Next Reading, edits, and so on). If both sides changed, the copy with the later `updatedAt` wins. A failure leaves the local bookmarks usable.
+
+The API is an Azure Functions app in `api/`, deployed with the site (`api_location: api`). `GET /api/sync/{code}` returns the saved bookmarks and `updatedAt`, or 404. `PUT /api/sync/{code}` saves them and sets `updatedAt`. The code must be 20–128 URL-safe characters. The body must be a JSON object of at most 64 KB. The table key is the SHA-256 hash of the code, so the raw code is not stored as the key. The table is `SyncBookmarks` in storage account `stbiblereaderwelty`. The Functions app reads `SYNC_STORAGE_CONNECTION_STRING` from the Static Web Apps application settings. Do not put that connection string in the repo.
+
+`staticwebapp.config.json` excludes `/api/*` from the single-page fallback so those calls reach the functions.
+
+### Local API
+
+Install [Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) and the [Azure Functions Core Tools](https://learn.microsoft.com/azure/azure-functions/functions-run-local). Copy `api/local.settings.example.json` to `api/local.settings.json` (that file is gitignored) and leave `SYNC_STORAGE_CONNECTION_STRING` as `UseDevelopmentStorage=true`. Start Azurite, then:
+
+```bash
+cd api
+func start
+```
+
+In Development the web app calls `http://localhost:7071`. The published site calls `/api` on its own host. `local.settings.json` allows the Blazor dev server at `http://localhost:5269`.
 
 ## Share a setup
 
