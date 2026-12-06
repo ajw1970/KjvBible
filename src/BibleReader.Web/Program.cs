@@ -10,7 +10,9 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 var catalog = BookCatalog.Load();
 builder.Services.AddSingleton(catalog);
-builder.Services.AddSingleton(new ReadingPlanService(catalog));
+var plans = new ReadingPlanService(catalog);
+builder.Services.AddSingleton(plans);
+builder.Services.AddSingleton(new BookmarkShare(catalog, plans));
 builder.Services.AddSingleton<LocalReadingPlanStore>();
 builder.Services.AddSingleton<ReadingSession>();
 

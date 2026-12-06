@@ -36,4 +36,25 @@ public sealed class LocalReadingPlanStore
     {
         await _js.InvokeVoidAsync("bibleReaderStorage.download", "bible-bookmarks.json", _plans.Export(plan));
     }
+
+    public Task<string> GetFragmentAsync() =>
+        _js.InvokeAsync<string>("bibleReaderStorage.fragment").AsTask();
+
+    public Task WatchFragmentAsync(DotNetObjectReference<ReadingSession> session) =>
+        _js.InvokeVoidAsync("bibleReaderStorage.watchFragment", session).AsTask();
+
+    public Task<string> GetPageUrlAsync() =>
+        _js.InvokeAsync<string>("bibleReaderStorage.pageUrl").AsTask();
+
+    public Task ClearFragmentAsync() =>
+        _js.InvokeVoidAsync("bibleReaderStorage.clearFragment").AsTask();
+
+    public Task<bool> CanShareAsync() =>
+        _js.InvokeAsync<bool>("bibleReaderStorage.canShare").AsTask();
+
+    public Task CopyAsync(string text) =>
+        _js.InvokeVoidAsync("bibleReaderStorage.copyText", text).AsTask();
+
+    public Task NativeShareAsync(string url) =>
+        _js.InvokeVoidAsync("bibleReaderStorage.nativeShare", url).AsTask();
 }

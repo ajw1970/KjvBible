@@ -26,6 +26,10 @@
         {
             <p class="loading">Opening your reading plan…</p>
         }
+        else if (Session.Incoming is not null)
+        {
+            <SharePreview />
+        }
         else if (Session.Plan is null)
         {
             <h1>Could not open the saved plan</h1>

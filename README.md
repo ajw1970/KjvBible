@@ -23,6 +23,13 @@ A new browser starts with one bookmark named Full Bible, covering Genesis throug
 - **Upcoming** lists the next readings without saving that move. The console app's numeric argument did save.
 - **Bookmarks** adds, renames, reorders, and deletes bookmarks, and sets the book range and the current chapter. Names are labels. A name can be "Morning psalms" or "Genesis-Leviticus"; the range is chosen separately.
 - **Download a copy** writes the version 2 JSON file. **Import a JSON file** reads that file, or the original console file, back into this browser.
+- **Share** copies a link to this site. The link lists bookmark names and book ranges, in rotation order. It does not include the current reading or any chapter. On a phone, the same panel can open the share sheet.
+
+## Share a setup
+
+The link looks like `https://example/#share=v1;Full%20Bible%7CGenesis%7CRevelation`. The text after `share=` is a short list: version `v1`, then each bookmark as `Name|Start book|End book`, separated by semicolons. A name that contains `\`, `|`, or `;` escapes those characters. The fragment stays in the browser, so Azure Static Web Apps does not need a new route. `staticwebapp.config.json` already sends `/`, `/upcoming`, and `/bookmarks` to `index.html`.
+
+Opening the link shows the names and ranges and waits. **Use these bookmarks** starts every bookmark at chapter 1 of its first book and makes the first one the Current Reading. If this browser already has bookmarks, you can add the shared ones at the end instead. Replacing asks you to confirm. Nothing is stored until you choose, and the `#share=` part is then removed from the address bar. A damaged or unknown link shows a message and leaves the saved plan alone.
 
 The original file looks like this (`samples/legacy-bookmarks.sample.json` is the excerpt used by the tests and by **Load the sample file**):
 

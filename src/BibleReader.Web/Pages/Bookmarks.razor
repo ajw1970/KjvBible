@@ -109,6 +109,7 @@
             <button type="button" class="quiet" @onclick="LoadSample">Load the sample file</button>
             <button type="button" class="quiet" @onclick="ArmReset">Start over</button>
         </div>
+        <ShareBookmarks Label="Share" />
         @if (_pending is not null)
         {
             <div class="notice" @ref="_notice" role="status">

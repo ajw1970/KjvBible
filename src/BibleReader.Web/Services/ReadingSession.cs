@@ -7,12 +7,16 @@ public sealed class ReadingSession
 {
     private readonly LocalReadingPlanStore _store;
     private readonly ReadingPlanService _plans;
+    private readonly BookmarkShare _share;
+    private readonly DotNetObjectReference<ReadingSession> _self;
     private bool _loadStarted;
 
-    public ReadingSession(LocalReadingPlanStore store, ReadingPlanService plans)
+    public ReadingSession(LocalReadingPlanStore store, ReadingPlanService plans, BookmarkShare share)
     {
         _store = store;
         _plans = plans;
+        _share = share;
+        _self = DotNetObjectReference.Create(this);
     }
 
     public ReadingPlan? Plan { get; private set; }
@@ -20,6 +24,8 @@ public sealed class ReadingSession
     public bool IsReady { get; private set; }
 
     public string? LoadError { get; private set; }
+
+    public ShareLink? Incoming { get; private set; }
 
     public event Action? Changed;
 
@@ -33,11 +39,24 @@ public sealed class ReadingSession
         _loadStarted = true;
         try
         {
+            var fragment = await _store.GetFragmentAsync();
+            if (BookmarkShare.IsShareFragment(fragment))
+            {
+                Incoming = _share.Decode(fragment);
+            }
+
             var stored = await _store.ReadAsync();
             if (stored is null)
             {
-                Plan = _plans.CreateDefault();
-                await _store.WriteAsync(Plan);
+                if (Incoming is null)
+                {
+                    Plan = _plans.CreateDefault();
+                    await _store.WriteAsync(Plan);
+                }
+                else
+                {
+                    Plan = null;
+                }
             }
             else
             {
@@ -56,6 +75,26 @@ public sealed class ReadingSession
         }
 
         IsReady = true;
+        Changed?.Invoke();
+        try
+        {
+            await _store.WatchFragmentAsync(_self);
+        }
+        catch (JSException)
+        {
+            // A fresh visit still reads the fragment above. Only later hash edits need the listener.
+        }
+    }
+
+    [JSInvokable]
+    public void OnHashChanged(string hash)
+    {
+        if (!BookmarkShare.IsShareFragment(hash))
+        {
+            return;
+        }
+
+        Incoming = _share.Decode(hash);
         Changed?.Invoke();
     }
 
@@ -80,5 +119,50 @@ public sealed class ReadingSession
         LoadError = null;
         IsReady = true;
         Changed?.Invoke();
+    }
+
+    public async Task UseSharedAsync(bool append)
+    {
+        if (Incoming is not { IsValid: true } incoming)
+        {
+            return;
+        }
+
+        var updated = append && Plan is { Bookmarks.Count: > 0 }
+            ? _share.Append(Plan, incoming.Bookmarks)
+            : _share.CreatePlan(incoming.Bookmarks);
+        await _store.WriteAsync(updated);
+        Plan = updated;
+        Incoming = null;
+        LoadError = null;
+        IsReady = true;
+        await ClearFragmentQuietlyAsync();
+        Changed?.Invoke();
+    }
+
+    public async Task DismissShareAsync()
+    {
+        if (Plan is null)
+        {
+            Plan = _plans.CreateDefault();
+            await _store.WriteAsync(Plan);
+        }
+
+        Incoming = null;
+        LoadError = null;
+        await ClearFragmentQuietlyAsync();
+        Changed?.Invoke();
+    }
+
+    private async Task ClearFragmentQuietlyAsync()
+    {
+        try
+        {
+            await _store.ClearFragmentAsync();
+        }
+        catch (JSException)
+        {
+            // The choice is already saved. A leftover hash only redisplays the offer.
+        }
     }
 }
