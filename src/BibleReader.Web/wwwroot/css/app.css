@@ -397,6 +397,9 @@ ol.readings li {
     font-weight: 600;
     line-height: 1.25;
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .bm-main {
@@ -404,25 +407,37 @@ ol.readings li {
     grid-template-columns: auto 1fr;
     gap: 0.5rem;
     align-items: start;
+    min-width: 0;
 }
 
-.card.bm.is-current .bm-main {
-    padding-right: 3.2rem;
+.bm-text {
+    min-width: 0;
+}
+
+.card.bm.is-current .bm-text {
+    padding-right: 2.6rem;
 }
 
 .bm-detail {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.05rem 0.55rem;
     margin: 0.05rem 0 0;
+    min-width: 0;
 }
 
 .card.bm .passage-line {
     font-size: 0.98rem;
+    white-space: nowrap;
+    flex: none;
 }
 
 .card.bm .meta {
     font-size: 0.85rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .icon-row,
@@ -496,6 +511,49 @@ button.chip {
     letter-spacing: 0.14em;
     text-transform: uppercase;
     padding: 0.16rem 2.4rem;
+}
+
+@media (min-width: 40rem) {
+    .bm-row {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .bm-row > .bm-main {
+        flex: 1 1 auto;
+    }
+
+    .bm-row > .icon-row,
+    .bm-row > .confirm-row {
+        margin-top: 0;
+        flex: none;
+    }
+
+    .card.bm.is-current .bm-text {
+        padding-right: 0;
+    }
+
+    .card.bm.is-current .icon-row,
+    .card.bm.is-current .confirm-row {
+        margin-right: 2.75rem;
+    }
+
+    button.icon-btn {
+        width: 36px;
+        height: 36px;
+        min-height: 36px;
+        border-radius: 8px;
+    }
+
+    .icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    .card.bm {
+        padding: 0.4rem 0.55rem;
+    }
 }
 
 .panel.fold {

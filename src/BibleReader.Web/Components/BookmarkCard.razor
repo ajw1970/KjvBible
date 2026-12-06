@@ -8,51 +8,53 @@
     }
     @if (!_editing)
     {
-        <div class="bm-main">
-            <span class="index">@(Index + 1)</span>
-            <div>
-                <h2 id="@Id("title")">@Bookmark.Name</h2>
-                <p class="bm-detail">
-                    <span class="passage-line">@Plans.FormatPassage(Bookmark)</span>
-                    <span class="meta">@Plans.RangeLabel(Bookmark)</span>
-                </p>
+        <div class="bm-row">
+            <div class="bm-main">
+                <span class="index">@(Index + 1)</span>
+                <div class="bm-text">
+                    <h2 id="@Id("title")" title="@Bookmark.Name">@Bookmark.Name</h2>
+                    <p class="bm-detail">
+                        <span class="passage-line">@Plans.FormatPassage(Bookmark)</span>
+                        <span class="meta">@Plans.RangeLabel(Bookmark)</span>
+                    </p>
+                </div>
             </div>
-        </div>
-        @if (_confirmDelete)
-        {
-            <div class="confirm-row">
-                <p>Delete “@Bookmark.Name”? @(IsOnly ? "This is the only bookmark." : "")</p>
-                <button type="button" class="icon-btn danger" title="Delete" aria-label="@($"Delete {Bookmark.Name}")" @onclick="ConfirmDelete">
-                    <Icon Name="delete" />
-                </button>
-                <button type="button" class="icon-btn" title="Keep" aria-label="@($"Keep {Bookmark.Name}")" @onclick="() => _confirmDelete = false">
-                    <Icon Name="keep" />
-                </button>
-            </div>
-        }
-        else
-        {
-            <div class="icon-row" role="group" aria-label="@($"Actions for {Bookmark.Name}")">
-                <button type="button" class="icon-btn" title="Edit" aria-label="@($"Edit {Bookmark.Name}")" @onclick="BeginEdit">
-                    <Icon Name="edit" />
-                </button>
-                <button type="button" class="icon-btn" title="Move up" aria-label="@($"Move {Bookmark.Name} up")" @onclick="MoveUp" disabled="@(!CanMoveUp)">
-                    <Icon Name="up" />
-                </button>
-                <button type="button" class="icon-btn" title="Move down" aria-label="@($"Move {Bookmark.Name} down")" @onclick="MoveDown" disabled="@(!CanMoveDown)">
-                    <Icon Name="down" />
-                </button>
-                @if (!IsCurrent)
-                {
-                    <button type="button" class="icon-btn" title="Set as current reading" aria-label="@($"Set {Bookmark.Name} as the current reading")" @onclick="MakeCurrent">
-                        <Icon Name="current" />
+            @if (_confirmDelete)
+            {
+                <div class="confirm-row">
+                    <p>Delete “@Bookmark.Name”?</p>
+                    <button type="button" class="icon-btn danger" title="Delete" aria-label="@($"Delete {Bookmark.Name}")" @onclick="ConfirmDelete">
+                        <Icon Name="delete" />
                     </button>
-                }
-                <button type="button" class="icon-btn danger" title="Delete" aria-label="@($"Delete {Bookmark.Name}")" @onclick="() => _confirmDelete = true">
-                    <Icon Name="delete" />
-                </button>
-            </div>
-        }
+                    <button type="button" class="icon-btn" title="Keep" aria-label="@($"Keep {Bookmark.Name}")" @onclick="() => _confirmDelete = false">
+                        <Icon Name="keep" />
+                    </button>
+                </div>
+            }
+            else
+            {
+                <div class="icon-row" role="group" aria-label="@($"Actions for {Bookmark.Name}")">
+                    <button type="button" class="icon-btn" title="Edit" aria-label="@($"Edit {Bookmark.Name}")" @onclick="BeginEdit">
+                        <Icon Name="edit" />
+                    </button>
+                    <button type="button" class="icon-btn" title="Move up" aria-label="@($"Move {Bookmark.Name} up")" @onclick="MoveUp" disabled="@(!CanMoveUp)">
+                        <Icon Name="up" />
+                    </button>
+                    <button type="button" class="icon-btn" title="Move down" aria-label="@($"Move {Bookmark.Name} down")" @onclick="MoveDown" disabled="@(!CanMoveDown)">
+                        <Icon Name="down" />
+                    </button>
+                    @if (!IsCurrent)
+                    {
+                        <button type="button" class="icon-btn" title="Set as current reading" aria-label="@($"Set {Bookmark.Name} as the current reading")" @onclick="MakeCurrent">
+                            <Icon Name="current" />
+                        </button>
+                    }
+                    <button type="button" class="icon-btn danger" title="Delete" aria-label="@($"Delete {Bookmark.Name}")" @onclick="() => _confirmDelete = true">
+                        <Icon Name="delete" />
+                    </button>
+                </div>
+            }
+        </div>
     }
     else
     {
